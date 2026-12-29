@@ -16,7 +16,7 @@ A calm, free player for your own live TV, movies and series, on Android TV and i
 
 </div>
 
-Airtime plays the sources you already have. It has no account, no ads and no tracking, and it comes with no channels from paid providers.
+Airtime plays the sources you already have. It has no account and no ads, and it comes with no channels from paid providers. The TV app sends no statistics. The website counts visits without cookies, and never your sources or what you watch: see [Privacy](PRIVACY.md).
 
 ## Features
 

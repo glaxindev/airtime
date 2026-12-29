@@ -67,3 +67,4 @@ Newest last. "Reversible" says how hard a later change would be.
 | 61 | 2026-12-29 | The blue buttons have no glow | The owner asked for it | Easy |
 | 62 | 2026-12-29 | The website goes on Vercel. The APK is not in git, so the button leads to the GitHub release, and `web/public/airtime-tv.json` names it | Vercel builds from git. An app file in git makes every copy of the project larger for good | Easy |
 | 63 | 2026-12-29 | The release workflow is started by hand on a tag | Without its secrets it would fail on every new tag | Easy |
+| 64 | 2026-12-29 | The website counts visits with Vercel Web Analytics and Speed Insights. Only the name of the page is sent, and only from copies built by Vercel. The TV app has none | The owner asked for it. The address also holds the source and the title, which stay private | Easy |

@@ -2,7 +2,7 @@
 
 Last changed: 29 December 2026. This covers the Airtime TV app and the Airtime website.
 
-**The people who make Airtime receive nothing from you.** There is no account, no advertising, no usage statistics and no crash reports.
+**The TV app sends nothing to the people who make Airtime.** The website counts visits, as described below. Neither has an account, advertising or crash reports, and neither ever tells us your sources or what you watch.
 
 ## What stays on your device
 
@@ -18,7 +18,19 @@ In a browser, everything is kept in the browser's own storage. That is not a sec
 
 - **Your sources.** Airtime sends your login to the server you entered, as that server expects, and loads lists, pictures and video from the addresses it gives. Those servers see your internet address and what you watch. Their own privacy rules apply. When a source is marked "Not encrypted", others on the same network can read what is sent.
 - **The Free channels list.** Only while that card is there: the list comes from GitHub, and each channel comes from its broadcaster.
-- **The website's host,** which sees your internet address when it sends you the page, like any website. Airtime sets no cookies.
+- **The website's host,** Vercel, which sees your internet address when it sends you the page, like any website. Airtime sets no cookies.
+
+## Visits to the website
+
+The website at airtime.umair.sh uses Vercel Web Analytics and Speed Insights, to see how many people visit and whether pages are fast. They use no cookies. For each page they send:
+
+- the name of the page, such as "live" or "settings", never which source, channel or title is open;
+- the website you came from;
+- how fast the page loaded and answered, which part of the page that was measured on, and the kind of connection.
+
+Vercel works out the country, browser and kind of device from the request. [Vercel's own privacy notice](https://vercel.com/docs/analytics/privacy-policy) explains the rest. A content blocker can stop both, and Airtime works the same without them.
+
+The TV app, and copies of the website that others run elsewhere, have none of this.
 
 ## Setup by phone
 

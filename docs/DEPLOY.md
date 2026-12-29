@@ -22,7 +22,7 @@ npm run build    # Makes web/dist
 
 Any host for static files works: upload `web/dist`. Addresses use `#`, so no rewrite rules are needed. The site must be at the root of its address, not in a subfolder.
 
-- **Vercel:** import the GitHub repository, set **Root Directory** to `web`, and leave "Include files outside the root directory" on, because the site uses `shared`. `web/vercel.json` sets the rest. The APK is not in git, so the button leads to the GitHub release that `web/public/airtime-tv.json` names. Publish that release first.
+- **Vercel:** import the GitHub repository, set **Root Directory** to `web`, and leave "Include files outside the root directory" on, because the site uses `shared`. `web/vercel.json` sets the rest. The APK is not in git, so the button leads to the GitHub release that `web/public/airtime-tv.json` names. Publish that release first. Builds on Vercel also count visits with Web Analytics and Speed Insights, once both are turned on in the project. If you run your own copy there, say so in its privacy text.
 - **Cloudflare Pages, Netlify:** `dist/_headers` is read by itself. Cloudflare refuses files over 25 MiB. The APK is about 9 MB.
 - **Your own nginx or Caddy:** set the headers from `web/public/_headers`, and serve `.apk` as `application/vnd.android.package-archive`.
 
