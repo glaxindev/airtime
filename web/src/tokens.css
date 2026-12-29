@@ -44,5 +44,5 @@
   --duration-panel: 420ms;
   --duration-controls: 5000ms;
   --duration-buffering-after: 500ms;
-  --duration-preview-after: 1000ms;
+  --duration-preview-after: 600ms;
 }
