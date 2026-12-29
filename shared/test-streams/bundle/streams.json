@@ -1,0 +1,24 @@
+{
+  "comment": "Playback proof list. Names and pictures are invented. {server} is the local test server; clip paths are bundled in the Android test app.",
+  "streams": [
+    { "id": "hls-public-ts", "name": "Public HLS, MPEG-TS parts", "group": "Internet", "live": false, "type": "hls", "url": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8", "video": "H.264", "audio": "AAC", "web": "yes" },
+    { "id": "hls-public-fmp4", "name": "Public HLS, MP4 parts", "group": "Internet", "live": false, "type": "hls", "url": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8", "video": "H.264 or HEVC", "audio": "AAC or Dolby", "web": "yes" },
+    { "id": "hls-public-mux", "name": "Public HLS, five qualities", "group": "Internet", "live": false, "type": "hls", "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", "video": "H.264", "audio": "AAC", "web": "yes" },
+
+    { "id": "live-ts", "name": "Harbor One", "group": "Test server", "live": true, "type": "ts", "url": "{server}/live/harbor.ts", "video": "H.264", "audio": "AAC", "web": "yes" },
+    { "id": "live-ts-2", "name": "Lantern News", "group": "Test server", "live": true, "type": "ts", "url": "{server}/live/lantern.ts", "video": "H.264", "audio": "MP3", "web": "yes" },
+    { "id": "live-hls", "name": "Northlight", "group": "Test server", "live": true, "type": "hls", "url": "{server}/live/northlight/index.m3u8", "video": "H.264", "audio": "AAC", "web": "yes" },
+    { "id": "live-ts-ac3", "name": "Harbor One Surround", "group": "Test server", "live": true, "type": "ts", "url": "{server}/live/surround.ts", "video": "H.264", "audio": "AC-3 5.1", "web": "detect" },
+
+    { "id": "clip-ts-mpeg2-mp2", "name": "MPEG-2 with MP2", "group": "Formats", "live": false, "type": "file", "clip": "mpeg2-mp2.ts", "video": "MPEG-2", "audio": "MP2", "web": "no" },
+    { "id": "clip-ts-h264-aac", "name": "H.264 with AAC", "group": "Formats", "live": false, "type": "file", "clip": "h264-aac.ts", "video": "H.264", "audio": "AAC", "web": "yes" },
+    { "id": "clip-ts-ac3", "name": "H.264 with AC-3 5.1", "group": "Formats", "live": false, "type": "file", "clip": "h264-ac3.ts", "video": "H.264", "audio": "AC-3 5.1", "web": "detect" },
+    { "id": "clip-ts-eac3", "name": "H.264 with E-AC-3 5.1", "group": "Formats", "live": false, "type": "file", "clip": "h264-eac3.ts", "video": "H.264", "audio": "E-AC-3 5.1", "web": "detect" },
+    { "id": "clip-mkv-dts", "name": "H.264 with DTS 5.1", "group": "Formats", "live": false, "type": "file", "clip": "h264-dts.mkv", "video": "H.264", "audio": "DTS 5.1", "web": "no" },
+    { "id": "clip-mkv-truehd", "name": "H.264 with TrueHD 5.1", "group": "Formats", "live": false, "type": "file", "clip": "h264-truehd.mkv", "video": "H.264", "audio": "TrueHD 5.1", "web": "no" },
+    { "id": "clip-ts-hevc", "name": "HEVC with AAC", "group": "Formats", "live": false, "type": "file", "clip": "hevc-aac.ts", "video": "HEVC", "audio": "AAC", "web": "detect" },
+    { "id": "clip-mp4-av1", "name": "AV1 with AAC", "group": "Formats", "live": false, "type": "file", "clip": "av1-aac.mp4", "video": "AV1", "audio": "AAC", "web": "detect" },
+    { "id": "clip-webm-vp9", "name": "VP9 with Opus", "group": "Formats", "live": false, "type": "file", "clip": "vp9-opus.webm", "video": "VP9", "audio": "Opus", "web": "detect" },
+    { "id": "clip-mkv-subs", "name": "Two languages, two subtitles", "group": "Formats", "live": false, "type": "file", "clip": "subtitles.mkv", "video": "H.264", "audio": "AAC, 2 tracks", "web": "no" }
+  ]
+}
