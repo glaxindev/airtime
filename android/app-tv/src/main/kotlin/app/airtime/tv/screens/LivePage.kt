@@ -107,7 +107,7 @@ fun LivePage(app: AppModel, source: SourceModel, page: FocusRequester) {
     Box(Modifier.fillMaxSize()) {
         Categories(
             groups, pointed, { pointed = it; door.waiting = false }, { if (pointed != group) { group = pointed; source.remember(group, null) }; door.waiting = true }, { app.groupMenu(source, ItemType.Live, it) },
-            Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp),
+            Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp).then(if (door.empty) Modifier.focusRequester(page) else Modifier),
         )
         Box(Modifier.offset(220.dp, 76.dp).size(294.dp, 445.dp)) {
             key(group) { Channels(app, source, group, groups.firstOrNull { it.group == group }?.name ?: "", page, door, { channel = it }, text) }
@@ -153,8 +153,8 @@ private fun Channels(app: AppModel, source: SourceModel, group: Group, name: Str
             shelf.waiting || shelf.loading -> Column(Modifier.padding(8.dp), Arrangement.spacedBy(4.dp)) { repeat(7) { Row(Modifier.padding(11.dp, 12.dp), Arrangement.spacedBy(13.dp)) { Placeholder(Modifier.size(52.dp, 34.dp), 7.dp); Column(Modifier.padding(top = 3.dp), Arrangement.spacedBy(7.dp)) { Placeholder(Modifier.size(130.dp, 11.dp), 5.dp); Placeholder(Modifier.size(90.dp, 9.dp), 5.dp) } } } }
             pages.arriving -> {}
             problem != null && group !is Group.Favourites && group !is Group.Recent -> Note(R.string.cannot_load, stringResource(problemText(problem))) { Button(stringResource(R.string.try_again), { source.refresh(ItemType.Live) }, icon = Pic.ic_refresh_cw, requester = page) }
-            group is Group.Favourites -> Note(R.string.no_favourites, stringResource(R.string.no_favourites_text))
-            group is Group.Recent -> Note(R.string.no_recent, stringResource(R.string.no_recent_text))
+            group is Group.Favourites -> { door.Empty(); Note(R.string.no_favourites, stringResource(R.string.no_favourites_text)) }
+            group is Group.Recent -> { door.Empty(); Note(R.string.no_recent, stringResource(R.string.no_recent_text)) }
             else -> Note(R.string.nothing_here, stringResource(R.string.nothing_here_text)) { Button(stringResource(R.string.try_again), { source.refresh(ItemType.Live) }, icon = Pic.ic_refresh_cw, requester = page) }
         }
         return

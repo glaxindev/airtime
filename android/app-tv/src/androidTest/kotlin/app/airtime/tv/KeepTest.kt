@@ -32,6 +32,17 @@ class KeepTest : Remote() {
         press(BACK); expectFocus("Play season 1, episode 2")
     }
 
+    @Test fun emptyFavouritesCanBeLeft() {
+        launch("demo")
+        expectFocus("Play")
+        press(UP, RIGHT); expectFocus("Live"); press(DOWN); expectFocus("Harbor One")
+        press(LEFT); expectFocus("All channels"); repeat(6) { if (focus()?.contains("Favourites") != true) press(UP) }
+        expectFocus("Favourites"); expect("No favourites yet"); press(RIGHT); expectFocus("Favourites")
+        press(UP); expectFocus("Live"); press(LEFT); expectFocus("Home"); press(RIGHT); expectFocus("Live"); expect("No favourites yet")
+        press(DOWN); expectFocus("Favourites"); press(DOWN); expectFocus("Recent"); expect("Nothing")
+        press(DOWN); expectFocus("All channels"); press(RIGHT); expectFocus("Harbor One")
+    }
+
     @Test fun hiddenChannelComesBack() {
         launch("demo")
         expectFocus("Play")

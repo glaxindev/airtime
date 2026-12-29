@@ -71,7 +71,14 @@ class LookAhead(private val margin: Float) : BringIntoViewSpec {
  * Lets focus into a list that is still being replaced. The list on screen may belong to the category before, so focus waits on the
  * category until the right one is there, and then goes in.
  */
-class Doorway { var waiting by mutableStateOf(false) }
+class Doorway {
+    var waiting by mutableStateOf(false)
+    /** The chosen category has nothing to focus. The category list then takes the focus meant for its items, or the page could not be entered. */
+    var empty by mutableStateOf(false)
+
+    @Composable
+    fun Empty() = DisposableEffect(Unit) { empty = true; onDispose { empty = false } }
+}
 
 
 /** Requesters for the lines now on screen, so focus can be sent to one of them. */

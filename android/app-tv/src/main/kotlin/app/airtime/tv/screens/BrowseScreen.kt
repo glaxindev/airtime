@@ -77,7 +77,7 @@ fun BrowseScreen(app: AppModel, source: SourceModel, type: ItemType, start: Grou
         Row(Modifier.offset(48.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
             Text(groups.firstOrNull { it.group == group }?.name ?: "", style = Type.title, maxLines = 1)
         }
-        Categories(groups, pointed, { pointed = it; door.waiting = false }, { group = pointed; door.waiting = true }, { app.groupMenu(source, type, it) }, Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp))
+        Categories(groups, pointed, { pointed = it; door.waiting = false }, { group = pointed; door.waiting = true }, { app.groupMenu(source, type, it) }, Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp).then(if (door.empty) Modifier.focusRequester(grid) else Modifier))
         Box(Modifier.offset(212.dp, 70.dp).size(732.dp, 470.dp)) {
             key(group) { Posters(app, source, type, group, progress, grid, { if (door.waiting || !landed && app.presses == presses) it().also { ok -> if (ok) { landed = true; door.waiting = false } } else true }, door) { seen = it; app.picture = it.logo to it.name } }
         }
@@ -104,7 +104,7 @@ private fun Posters(app: AppModel, source: SourceModel, type: ItemType, group: G
             else -> Column(Modifier.padding(16.dp, 14.dp), Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(if (problem != null && group != Group.Favourites) R.string.cannot_load else if (group == Group.Favourites) R.string.no_favourites else R.string.nothing_here), style = Type.row)
                 Text(stringResource(if (problem != null && group != Group.Favourites) problemText(problem) else if (group == Group.Favourites) R.string.no_favourites_text else R.string.nothing_here_text), dim = true)
-                if (group != Group.Favourites) Button(stringResource(R.string.try_again), { source.refresh(type) }, Modifier.padding(top = 10.dp), Pic.ic_refresh_cw, requester = grid)
+                if (group != Group.Favourites) Button(stringResource(R.string.try_again), { source.refresh(type) }, Modifier.padding(top = 10.dp), Pic.ic_refresh_cw, requester = grid) else door.Empty()
             }
         }
         return
