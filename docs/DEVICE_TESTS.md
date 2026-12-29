@@ -40,7 +40,7 @@ Install the release file, then go through this with the TV's own remote. Note an
 The test screens are under **Settings, About, Device check**.
 
 1. Open Airtime from the TV's app row. Check that the icon or banner looks right.
-2. In Device check, move to "Airtime 0.1.0" at the bottom right and **hold OK**.
+2. In Device check, move to "Airtime 1.0.0" at the bottom right and **hold OK**.
 3. Take a photo of the whole screen.
 4. Press OK on "Press OK to test your remote". Press Up, Down, Left, Right, OK, Channel up and down, Play/Pause, Menu, Info, Guide, the colour buttons and the numbers. The list shows the last six, so take a photo every six. Hold OK once and check it says "held".
 5. Press Back twice to finish.

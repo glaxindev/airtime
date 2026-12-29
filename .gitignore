@@ -42,8 +42,8 @@ Thumbs.db
 /shared/test-streams/bundle/clips/
 /android/decoder-ffmpeg/out/
 
-# The TV app beside the website, made by "npm run apk"
-/web/public/airtime-tv.*
+# The TV app beside the website, made by "npm run apk". Its facts in airtime-tv.json are kept.
+/web/public/airtime-tv.apk
 
 # The APK handed out by hand
 /release/

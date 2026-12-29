@@ -1,4 +1,4 @@
-# Read by Cloudflare Pages and Netlify. Other hosts have their own way to set these; see docs/DEPLOY.md.
+# Read by Cloudflare Pages and Netlify. Vercel reads vercel.json instead; see docs/DEPLOY.md.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

@@ -4,13 +4,13 @@
 
 The key proves that updates come from you. **If it is lost, nobody can update the app they have. If it leaks, others can make updates in your name.** Keep the file and its password in a password manager and in one other safe place. Never commit them.
 
-Make it in a folder outside the project. The command asks for a password:
+This asks for a password, makes the key in `D:/keys` with no personal name in it, and writes `android/keystore.properties`:
 
 ```powershell
-keytool -genkeypair -v -keystore airtime-release.jks -alias airtime -keyalg RSA -keysize 4096 -validity 10000
+.\android\new-key.ps1
 ```
 
-Then make `android/keystore.properties`. Git ignores this file:
+It stops when there is a key already. `-Replace` deletes the old one, after the new one works. Git ignores `android/keystore.properties`, which looks like this:
 
 ```properties
 storeFile=D:/keys/airtime-release.jks
@@ -47,11 +47,18 @@ These cannot be changed later without everybody installing again:
    | Google Play | `app-tv/build/outputs/bundle/release/app-tv-release.aab` |
 
 4. Install the APK over the last release on a TV. Sources and favourites must still be there.
-5. Put it online: [DEPLOY.md](DEPLOY.md).
+5. On GitHub, make a release with the tag `v1.0.0` and add the APK, named `airtime-tv-v1.0.0.apk`.
+6. Point the website's button at it, commit `web/public/airtime-tv.json` and push:
+
+   ```powershell
+   cd web
+   $env:APK_URL = "https://github.com/glaxindev/airtime/releases/download/v1.0.0/airtime-tv-v1.0.0.apk"; npm run apk
+   ```
+7. Put it online: [DEPLOY.md](DEPLOY.md).
 
 ### With GitHub
 
-`.github/workflows/release.yml` does step 3 when a tag such as `v1.0.0` is pushed. It makes a **draft** release that only you see until you publish it. It needs four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The first is the key file as text:
+`.github/workflows/release.yml` does step 3 when you start it by hand on a tag such as `v1.0.0` (Actions, Release, Run workflow). It makes a **draft** release that only you see until you publish it. It needs four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The first is the key file as text:
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("D:\keys\airtime-release.jks")) | Set-Clipboard
