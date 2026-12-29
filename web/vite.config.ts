@@ -13,7 +13,7 @@ const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-
 const secure: Plugin = { name: "policy", apply: "build", transformIndexHtml: () => [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" }] };
 
 export default defineConfig({
-  define: { __VERSION__: JSON.stringify(version) },
+  define: { __VERSION__: JSON.stringify(version), __VERCEL__: JSON.stringify(process.env.VERCEL === "1") },
   plugins: [secure, react(), tailwindcss()],
   // Found in the worker, too late for the first page load of the development server.
   optimizeDeps: { include: ["dexie", "@noble/hashes/sha2.js", "@noble/hashes/utils.js", "hls.js", "mpegts.js"] },

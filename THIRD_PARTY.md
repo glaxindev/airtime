@@ -10,7 +10,8 @@ All of these fit GPL-3.0.
 | FFmpeg n6.0.1, sound decoders only | TV | LGPL 2.1 or later |
 | React, Base UI, TanStack Virtual, noble-hashes, Tailwind CSS, Vite | web | MIT |
 | noble-ciphers | phone setup page | MIT |
-| hls.js, mpegts.js, Dexie | web | Apache 2.0 |
+| hls.js, mpegts.js, Dexie, Vercel Speed Insights | web | Apache 2.0 |
+| Vercel Analytics | web | MIT |
 
 FFmpeg is built without changes to its source. `android/decoder-ffmpeg` holds the exact version, the build script and checksums, so that anyone can build and replace it.
 
