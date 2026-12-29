@@ -8,7 +8,6 @@ test("the free channels card is there at first, and stays away once removed", as
   await page.addInitScript(() => { if (!sessionStorage.seen) { sessionStorage.seen = "1"; localStorage.removeItem("airtime.freeAdded"); } });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Free channels" })).toBeVisible();
-  await expect(page.getByText("Free-TV project")).toBeVisible();
   await page.getByRole("button", { name: "Options for Free channels" }).click();
   await page.getByRole("menuitem", { name: "Remove" }).click();
   await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
@@ -28,7 +27,7 @@ test("a pasted playlist link becomes a login, and a wrong password is explained"
   await page.getByLabel("Playlist link").last().fill(`${server}/get.php?username=demo&password=nope&type=m3u_plus`);
   await expect(page.getByLabel("Username")).toHaveValue("demo");
   await expect(page.getByText(/filled in as one/)).toBeVisible();
-  await expect(page.getByText(/not a secure vault/)).toBeVisible();
+  await expect(page.getByText(/kept in this browser/)).toBeVisible();
   await page.getByRole("button", { name: "Add source", exact: true }).click();
   await expect(page.getByText("The username or password is not right.")).toBeVisible();
   expect(page.url()).not.toContain("nope");
@@ -131,9 +130,10 @@ test("categories and channels can be hidden, pinned and shown again", async ({ p
   await open(page);
   await live(page);
   const cats = page.getByRole("group", { name: "Categories" }), names = async () => (await cats.locator("[data-k], button").allTextContents()).map((n) => n.replace(/[\d,]+$/, ""));
-  await expect(cats.getByRole("button")).not.toHaveCount(3);
+  await expect(cats.getByRole("button", { name: /Nature/ })).toBeVisible();
   const before = await names(), [first, second] = before.slice(-2) as [string, string];
-  await page.getByRole("list").getByRole("button", { name: /Lantern/ }).first().click();
+  await page.getByRole("list").getByRole("button", { name: /Lantern/ }).first().hover();
+  await expect(page.getByRole("complementary")).toHaveAccessibleName(/Lantern/);
   await page.getByRole("button", { name: "Hide this channel" }).click();
   await expect(page.getByRole("list").getByRole("button", { name: /^\d*\s*Lantern/ })).toHaveCount(0);
   await cats.getByRole("link", { name: "Manage categories" }).click();
@@ -196,7 +196,7 @@ test("the TV app can be downloaded", async ({ page }) => {
   await page.route("**/airtime-tv.apk", (r) => r.fulfill({ body: "apk", headers: { "content-type": "application/vnd.android.package-archive" } }));
   await page.goto("/#/");
   await page.getByRole("link", { name: "Install App" }).click();
-  await expect(page.getByText("9.9.9")).toBeVisible();
+  await expect(page.getByText(/9\.9\.9/)).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download for TV" }).click();
   expect((await download).suggestedFilename()).toBe("airtime-tv.apk");

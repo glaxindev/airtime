@@ -3,44 +3,32 @@ import { useEffect, useState } from "react";
 import { library } from "../library/client";
 import { FREE_CHANNELS } from "../library/library-links";
 import type { SourceInfo } from "../library/library";
-import { environment, supports } from "../support";
 import { FREE } from "./App";
+import { Track } from "./Home";
 import { playing, stop } from "./playback";
 import { autoLaunch, changed, go, lastSource, loading, refresh, useStore } from "./state";
 import { ago, day, problemText, t } from "./strings";
 import { Confirm, deep, IconButton, MenuButton, setScene, Switch } from "./ui";
 
 const ICONS = { xtream: Tv, m3u: List, free: Inbox };
-const WAYS = { login: LogIn, link: Link, file: FileText } as const;
-const VIDEO = ["H.264", "HEVC", "AV1", "VP9"], SOUND = ["AAC", "MP3", "AC-3", "E-AC-3", "Opus"];
+const WAYS = [["login", LogIn], ["link", Link], ["file", FileText]] as const;
 
 export function Sources({ sources }: { sources?: SourceInfo[] }) {
   const [leaving, setLeaving] = useState<SourceInfo>(), auto = useStore(autoLaunch);
   useEffect(() => { setScene({ seed: "Sources" }); deep.set(false); }, []);
   const addFree = () => void library.addPlaylist(t.free, FREE_CHANNELS, "free").then(changed);
-  const streams = environment().find(([k]) => k === "MPEG-TS and HLS")?.[1].startsWith("Media Source") ? "HLS, MPEG-TS, MP4" : "HLS, MP4";
   return (
-    <div className="gutter sources">
-      <h1>{t.sources}</h1>
-      <p className="dim">{t.sourcesText}</p>
-      {!!sources?.length && <ul className="cards">{sources.map((s) => <li key={s.id}><Card s={s} onRemove={() => setLeaving(s)} /></li>)}</ul>}
-      {sources && <section className="providers" aria-labelledby="add">
-        <h2 id="add">{t.addSource}</h2>
-        <p className="dim">{t.addSourceText}</p>
-        <ul>
-          {(Object.keys(WAYS) as (keyof typeof WAYS)[]).map((w) => { const Icon = WAYS[w], [name, text] = t.ways[w]!; return <li key={w}><a className="way glass" data-k={w} data-first={!sources.length && w === "login" || undefined} href={`#/add/0/${w}`}><Icon aria-hidden /><b>{name}</b><span className="small dim">{text}</span><Plus aria-hidden className="plus" /></a></li>; })}
-          {FREE && !sources.some((s) => s.kind === "free") && <li><button type="button" className="way glass" onClick={addFree}><Inbox aria-hidden /><b>{t.ways.free[0]}</b><span className="small dim">{t.ways.free[1]}</span><Plus aria-hidden className="plus" /></button></li>}
-        </ul>
-        <div className="plays">
-          <dl aria-label={t.plays}>
-            <div><dt className="small dim">{t.streams}</dt><dd>{streams}</dd></div>
-            <div><dt className="small dim">{t.videoFormats}</dt><dd>{VIDEO.filter(supports).join(", ")}</dd></div>
-            <div><dt className="small dim">{t.soundFormats}</dt><dd>{SOUND.filter(supports).join(", ")}</dd></div>
-          </dl>
-          <p className="small dim">{t.playsMore}</p>
-        </div>
-      </section>}
-      <div className="sources-end"><Switch title={t.autoLaunch} on={auto} onChange={(v) => autoLaunch.set(v)} />{sources?.some((s) => s.kind === "free") && <p className="small dim">{t.freeCredit}</p>}</div>
+    <div className="sources">
+      <h1 className="gutter">{t.sources}</h1>
+      <p className="gutter dim">{t.sourcesText}</p>
+      {sources && <div className="cards">
+        <Track count={sources.length + WAYS.length}>
+          {sources.map((s) => <Card key={s.id} s={s} onRemove={() => setLeaving(s)} />)}
+          {WAYS.map(([w, Icon]) => <a key={w} className="way glass" data-k={w} data-first={!sources.length && w === "login" || undefined} href={`#/add/0/${w}`}><Icon aria-hidden /><b>{t.ways[w][0]}</b><span className="small dim">{t.ways[w][1]}</span><Plus aria-hidden className="plus" /></a>)}
+          {FREE && !sources.some((s) => s.kind === "free") && <button type="button" className="way glass" onClick={addFree}><Inbox aria-hidden /><b>{t.ways.free[0]}</b><span className="small dim">{t.ways.free[1]}</span><Plus aria-hidden className="plus" /></button>}
+        </Track>
+      </div>}
+      <div className="gutter sources-end"><Switch title={t.autoLaunch} on={auto} onChange={(v) => autoLaunch.set(v)} /></div>
       {leaving && <RemoveSource source={leaving} onClose={() => setLeaving(undefined)} />}
     </div>
   );

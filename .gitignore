@@ -44,3 +44,6 @@ Thumbs.db
 
 # The TV app beside the website, made by "npm run apk"
 /web/public/airtime-tv.*
+
+# The APK handed out by hand
+/release/

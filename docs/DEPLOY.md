@@ -44,5 +44,5 @@ npm run preview      # http://localhost:4173
 ## Check after going online
 
 1. The first page opens, and Free channels plays something.
-2. **Install App**, then **Download for TV**: the file arrives and its SHA-256 is the one on the page.
+2. **Install App**, then **Download for TV**: the file arrives and its SHA-256 is the one in `airtime-tv.json` on the same site.
 3. Turn the internet off and open the page again. Your lists are still there.

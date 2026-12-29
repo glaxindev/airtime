@@ -1,12 +1,12 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Check, EyeOff, Heart, Play, RefreshCw, Search, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { library } from "../library/client";
 import type { Group, Shown, SourceInfo } from "../library/library";
 import { info, leave, playing, preview, video, watch } from "./playback";
 import { clock, problemText, t } from "./strings";
 import { changed, changes, minute, part, previewOn, refresh, setFavourite, to, useFavourites, useLibrary, useLoading, useNow, useRows, useShelves, useStore } from "./state";
-import { Button, ChannelArt, deep, IconButton, Note, Progress, setScene, Switch } from "./ui";
+import { Buffering, Button, ChannelArt, deep, IconButton, Note, Progress, setScene } from "./ui";
 
 const wide = matchMedia("(min-width: 64rem)");
 
@@ -86,9 +86,21 @@ function Lines({ source, group, total, start, get, want, chosen, onChoose, searc
     const wait = (left: number) => requestAnimationFrame(() => { if (aim.current !== i) return; const l = line(); if (l) { aim.current = -1; l.focus({ preventScroll: true }); } else if (left) wait(left - 1); });
     wait(60);
   };
+  // A mouse that rests on a channel chooses it. Lines that scroll past under a still mouse do not count.
+  const rest = useRef({ x: 0, y: 0, i: -1, timer: 0 });
+  const forget = () => { clearTimeout(rest.current.timer); rest.current.i = -1; };
+  useEffect(() => forget, []);
+  const point = (e: PointerEvent) => {
+    const r = rest.current, i = Number((e.target as HTMLElement).closest<HTMLElement>("[data-i]")?.dataset.i ?? -1);
+    if (e.pointerType !== "mouse" || !wide.matches || (e.clientX === r.x && e.clientY === r.y)) return;
+    r.x = e.clientX; r.y = e.clientY;
+    if (i === r.i) return;
+    forget(); r.i = i;
+    r.timer = window.setTimeout(() => { const item = get(i); if (item) onChoose(item, i); }, 250);
+  };
   const open = async (item: Shown, i: number) => { if (!item.missing) void watch(source.id, item, { group, place: searching ? await library.placeOf(source.id, "live", "all", item.id) : i }); };
   return (
-    <div className="list" ref={box} role="list" aria-label={t.channels} data-keep onKeyDown={(e) => {
+    <div className="list" ref={box} role="list" aria-label={t.channels} data-keep onPointerMove={point} onPointerLeave={forget} onKeyDown={(e) => {
       const at = aim.current >= 0 ? aim.current : Number((e.target as HTMLElement).closest<HTMLElement>("[data-i]")?.dataset.i);
       const to = e.key === "ArrowDown" ? at + 1 : e.key === "ArrowUp" ? at - 1 : e.key === "PageDown" ? at + 6 : e.key === "PageUp" ? at - 6 : e.key === "Home" ? 0 : e.key === "End" ? total - 1 : NaN;
       if (Number.isNaN(to) || (e.key === "ArrowUp" && at === 0)) return;
@@ -99,7 +111,7 @@ function Lines({ source, group, total, start, get, want, chosen, onChoose, searc
         {lines.map((l) => { const item = get(l.index); return (
           <div key={l.key} role="listitem" data-i={l.index} className="line" style={{ height: size, transform: `translateY(${l.start}px)` }}>
             {item && <Line source={source} item={item} current={item.id === chosen?.id} onFocus={() => onChoose(item, l.index)}
-              onOpen={() => { if (!wide.matches || item.id === chosen?.id) void open(item, l.index); else { onChoose(item, l.index); if (previewOn.value) preview(source.id, item, group, l.index); } }} onEnter={() => void open(item, l.index)} />}
+              onOpen={(touch) => { if (!touch || !wide.matches || item.id === chosen?.id) void open(item, l.index); else { onChoose(item, l.index); if (previewOn.value) preview(source.id, item, group, l.index); } }} onEnter={() => void open(item, l.index)} />}
           </div>
         ); })}
       </div>
@@ -107,15 +119,15 @@ function Lines({ source, group, total, start, get, want, chosen, onChoose, searc
   );
 }
 
-function Line({ source, item, current, onOpen, onEnter, onFocus }: { source: SourceInfo; item: Shown; current: boolean; onOpen: () => void; onEnter: () => void; onFocus: () => void }) {
-  const now = useNow(source.id, item)[0], favourite = useFavourites(source.id)(item), pressed = useRef(false);
+function Line({ source, item, current, onOpen, onEnter, onFocus }: { source: SourceInfo; item: Shown; current: boolean; onOpen: (touch: boolean) => void; onEnter: () => void; onFocus: () => void }) {
+  const now = useNow(source.id, item)[0], favourite = useFavourites(source.id)(item), pressed = useRef("");
   useStore(minute);
   return (
     <div className="line-body">
       <button type="button" className="item channel" aria-current={current || undefined} aria-disabled={item.missing}
-        // A click focuses first. The focus of a click must not choose the channel, or every first click would count as the second.
-        onPointerDown={() => { pressed.current = true; }} onFocus={() => { if (!pressed.current) onFocus(); }} onClick={() => { pressed.current = false; onOpen(); }}
-        onDoubleClick={onEnter} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } }}>
+        // A click opens the channel. A finger cannot rest on a line, so its first tap shows the preview. The focus of a tap must not choose the channel, or every first tap would count as the second.
+        onPointerDown={(e) => { pressed.current = e.pointerType; }} onFocus={() => { if (!pressed.current) onFocus(); }} onClick={() => { const by = pressed.current; pressed.current = ""; onOpen(by === "touch" || by === "pen"); }}
+        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } }}>
         <ChannelArt item={item} small />
         <span className="two"><span className="el">{item.name}</span><span className="el small dim">{item.missing ? t.notInList : (now?.title ?? (item.number !== undefined ? t.channelNumber(item.number) : ""))}</span></span>
         {now && <span className="line-prog"><Progress part={part(now)} /></span>}
@@ -125,25 +137,28 @@ function Line({ source, item, current, onOpen, onEnter, onFocus }: { source: Sou
   );
 }
 
-/** The chosen channel. It plays here after a second of rest, without sound and on the app's one connection. */
+/** The chosen channel. It plays here after a moment of rest, without sound and on the app's one connection. */
 function Side({ source, chosen, group }: { source: SourceInfo; chosen?: { item: Shown; place: number }; group: Group }) {
   const on = useStore(previewOn), now = useStore(playing), { phase } = useStore(info), item = chosen?.item;
   const list = useNow(source.id, item), [first, next] = list;
   useStore(minute);
   useEffect(() => {
     if (!item || item.missing || !on || !wide.matches) return;
-    const timer = setTimeout(() => preview(source.id, item, group, chosen.place), 1000);
+    const timer = setTimeout(() => preview(source.id, item, group, chosen.place), 450);
     return () => clearTimeout(timer);
   }, [source.id, item?.id, on]); // eslint-disable-line
   // The preview of another channel ends as soon as the user moves on.
   useEffect(() => { if (playing.value?.preview && item && playing.value.item.id !== item.id) leave(false); }, [item?.id]); // eslint-disable-line
   if (!item) return <aside className="side" />;
-  const mine = now?.preview && now.item.id === item.id;
+  const mine = now?.preview && now.item.id === item.id, shown = mine && ["playing", "paused", "buffering"].includes(phase), failed = mine && phase === "failed";
+  const waiting = on && !item.missing && !failed && (!shown || phase === "buffering");
   return (
     <aside className="side" aria-label={item.name}>
       <button type="button" className="screen" aria-label={`${t.watch} ${item.name}`} onClick={() => void watch(source.id, item, { group, place: chosen.place })} disabled={item.missing}>
         <ChannelArt item={item} />
-        {mine && <VideoSlot className={["playing", "paused", "buffering"].includes(phase) ? "shown" : ""} />}
+        {mine && <VideoSlot className={shown ? "shown" : ""} />}
+        {waiting && <span key={item.id} className="starting" aria-hidden><Buffering /></span>}
+        {failed && <span className="unplayed small">{t.previewFailed}</span>}
       </button>
       <div className="swap" key={item.id}>
         <h2>{first?.title ?? item.name}</h2>
@@ -153,7 +168,6 @@ function Side({ source, chosen, group }: { source: SourceInfo; chosen?: { item: 
       </div>
       <div className="buttons"><Button primary icon={Play} disabled={item.missing} onClick={() => void watch(source.id, item, { group, place: chosen.place })}>{t.watch}</Button>
         {group === "new" ? <Button icon={Check} onClick={() => void library.accept(source.id, item.id).then(changed)}>{t.accept}</Button> : !item.missing && <Button icon={EyeOff} onClick={() => void library.hide(source.id, item).then(changed)}>{t.hideChannel}</Button>}</div>
-      <Switch title={t.preview} text={t.previewText} on={on} onChange={(v) => { previewOn.set(v); if (!v) leave(false); }} />
     </aside>
   );
 }

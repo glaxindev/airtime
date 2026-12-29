@@ -11,6 +11,13 @@
 | 6. Harden | Done as far as emulators allow. See "Not verified yet" |
 | 7. Release | Prepared. **Nothing is published.** Open: the name, the signing key, a real TV |
 
+## Before the first release, 29 December 2026
+
+- Web Sources in one row like the TV app, less text on Sources, Add source, Install App, Live and Settings, and no glow on the blue buttons.
+- Live: resting on a channel plays it at the side with loading bars, on both apps. Seen with real public channels in Chrome, and with the pretend provider on the TV emulator.
+- Fixed: on the web, cards did not blur the picture behind them.
+- The release APK is signed with the owner's key. The 21 TV tests, 89 web unit tests and 43 browser tests pass.
+
 ## Phases 5, 6 and 7, 29 December 2026
 
 **Web, new:** Movies, Series, categories, details with episodes, Search, Settings, managing categories and channels, new channels, editing a source, encrypted backup, opening the last source, Install App with the APK download, installing the site as an app, opening without internet.
@@ -38,7 +45,7 @@ Import, first channels and search did not change. Their numbers are below, under
 
 - TV: 21 tests drive the app by remote keys on Android 16. All pass.
 - The first 15 of them also pass on Android 7.0, the oldest version supported.
-- Web: 89 unit tests and 42 Chrome tests pass on the finished build with its security policy. One checks every page for accessibility faults that a tool can find.
+- Web: 89 unit tests and 43 Chrome tests pass on the finished build with its security policy. One checks every page for accessibility faults that a tool can find.
 - The phone page was opened from a running TV app at 360 and 320 pixels wide.
 - The signed APK and Play bundle were built with a throwaway key. The release has no test screens and no test server address.
 

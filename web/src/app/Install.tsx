@@ -1,4 +1,4 @@
-import { Check, Copy, Download, MonitorDown } from "lucide-react";
+import { Download, MonitorDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import home from "../art/screens/tv-home.webp";
 import live from "../art/screens/tv-live.webp";
@@ -8,11 +8,11 @@ import { t } from "./strings";
 import { Button, deep, Note, setScene } from "./ui";
 
 /** Written beside the APK when the site is built (web/scripts/apk.mjs). */
-interface Apk { file: string; version: string; bytes: number; sha256: string }
+interface Apk { file: string; version: string; bytes: number }
 const SCREENS = [[t.home, home], [t.live, live], [t.movies, movies]] as const;
 
 export function Install() {
-  const [apk, setApk] = useState<Apk | null>(), [shown, setShown] = useState(0), [copied, setCopied] = useState(false), ask = useStore(offer);
+  const [apk, setApk] = useState<Apk | null>(), [shown, setShown] = useState(0), ask = useStore(offer);
   useEffect(() => { setScene({ seed: "Install" }); deep.set(true); }, []);
   useEffect(() => { let on = true; fetch("/airtime-tv.json").then((r) => (r.ok ? r.json() as Promise<Apk> : null)).then((a) => on && setApk(a?.file ? a : null), () => on && setApk(null)); return () => { on = false; }; }, []);
   const size = apk && `${(apk.bytes / 1e6).toFixed(0)} MB`;
@@ -40,11 +40,6 @@ export function Install() {
         <h2>{t.howTo}</h2>
         <ol>{t.steps.map(([title, text], i) => <li key={title}><b className="num" aria-hidden>{i + 1}</b><h3>{title}</h3><p className="dim">{text}</p></li>)}</ol>
       </section>
-      <dl className="glass file-facts">
-        <div><dt className="small dim">{t.needs}</dt><dd>{t.needsText}</dd></div>
-        <div><dt className="small dim">{t.playsOnTv}</dt><dd>{t.playsOnTvText}</dd></div>
-        {apk && <div className="sum"><dt className="small dim">{t.checksum}</dt><dd><code>{apk.sha256}</code><Button icon={copied ? Check : Copy} onClick={() => void navigator.clipboard.writeText(apk.sha256).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); })}>{copied ? t.copied : t.copy}</Button></dd></div>}
-      </dl>
     </div>
   );
 }
