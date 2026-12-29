@@ -1,0 +1,131 @@
+{
+  "skills": {
+    "agp-9-upgrade": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "7be5ad6ab4dabd51355f1ed2c46bfbb592c1ef6605ac055d18cfca6b7c6693e6",
+      "skillPath": "build-system/agp/agp-9-upgrade/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-intent-security": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "738b7a14d74465136295428dd39ab72e52558d14448aa696d3ba7f623ffa3e9d",
+      "skillPath": "security/android-intent-security/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-permissions-security": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "79753a9fdf17ed85279e20628646690859d55b5a2669b56ea9b54c9ac94b1f60",
+      "skillPath": "security/android-permissions-security/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-profiler": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "396734884ee13377a72f920cb9b199b733b922d076c2cbc646787890b6cac348",
+      "skillPath": "profilers/android-profiler/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "android-tv-compose": {
+      "commit": "0b359be4d96db29fa634db1829387678c0d251a0",
+      "computedHash": "3079c8f822db28c7352bbae08a13ab5a880041ec057ee35ded7614fee0fb2de6",
+      "skillPath": "skills/android-tv-compose/SKILL.md",
+      "source": "aashish1332/android-tv-skills",
+      "sourceType": "github"
+    },
+    "android-tv-fundamentals": {
+      "commit": "0b359be4d96db29fa634db1829387678c0d251a0",
+      "computedHash": "f5a3bfd7b6b68234ea491ca7d261c4d7355ac9e7973eab6e87c71a966d5298c7",
+      "skillPath": "skills/android-tv-fundamentals/SKILL.md",
+      "source": "aashish1332/android-tv-skills",
+      "sourceType": "github"
+    },
+    "android-tv-memory": {
+      "commit": "0b359be4d96db29fa634db1829387678c0d251a0",
+      "computedHash": "db6f5e8ef6155fc6941e4c371e02f294b1d0509a4e89186badb0a6e6ea74d8dc",
+      "skillPath": "skills/android-tv-memory/SKILL.md",
+      "source": "aashish1332/android-tv-skills",
+      "sourceType": "github"
+    },
+    "android-tv-playback": {
+      "commit": "0b359be4d96db29fa634db1829387678c0d251a0",
+      "computedHash": "1d63bba74ef9729442688c40f98523595d3d33f71b78e396efd609257afae344",
+      "skillPath": "skills/android-tv-playback/SKILL.md",
+      "source": "aashish1332/android-tv-skills",
+      "sourceType": "github"
+    },
+    "android-tv-quality": {
+      "commit": "0b359be4d96db29fa634db1829387678c0d251a0",
+      "computedHash": "266861f190f205987a781c2fcf0cb2faefc72e553fee81b232dcef8dd9e98320",
+      "skillPath": "skills/android-tv-quality/SKILL.md",
+      "source": "aashish1332/android-tv-skills",
+      "sourceType": "github"
+    },
+    "edge-to-edge": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "954c391ab845f97ce160c04c3944d6c6da3c7ad0385970353b314ee2a3aabea2",
+      "skillPath": "system/edge-to-edge/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "jetpack-compose-performance": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
+      "skillPath": "jetpack-compose/jetpack-compose-performance/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "navigation-3": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "cb809fe88c77eb2a6cf6411273f1bcd057254398268eda4db578b550141f00ad",
+      "skillPath": "navigation/navigation-3/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "oil-ui": {
+      "commit": "5c8578209764900df93fba6762cd74ba88e23cab",
+      "computedHash": "b3dd6b84609d67e7d030c2c1e63bf2af29edbf6bd7e781b3e80627bbb6effab0",
+      "skillPath": "SKILL.md",
+      "source": "oil-oil/oil-ui",
+      "sourceType": "github"
+    },
+    "r8-analyzer": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "de7466e48ff5bfa5fc430652a0fc8c60f3d84f651d7f48d0ad2eed9bdfc6f62f",
+      "skillPath": "performance/r8-analyzer/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "testing-setup": {
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+      "computedHash": "9d3264a9eceb12ff730f2a70948f05224de7b831c13eebff8f17452d69ab9311",
+      "skillPath": "testing/testing-setup/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

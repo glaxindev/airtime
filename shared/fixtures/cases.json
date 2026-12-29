@@ -1,0 +1,80 @@
+{
+  "address": [
+    { "in": "http://tv.example.com:8080", "server": "http://tv.example.com:8080" },
+    { "in": "  http://tv.example.com:8080/  ", "server": "http://tv.example.com:8080" },
+    { "in": "tv.example.com:8080", "server": "http://tv.example.com:8080" },
+    { "in": "TV.Example.com", "server": "http://tv.example.com" },
+    { "in": "https://tv.example.com/player_api.php", "server": "https://tv.example.com" },
+    { "in": "http://tv.example.com:8080/c/index.html?x=1#top", "server": "http://tv.example.com:8080" },
+    { "in": "http://tv.example .com:80 80", "server": "http://tv.example.com:8080" },
+    { "in": "http:/tv.example.com", "server": "http://tv.example.com" },
+    { "in": "http//tv.example.com", "server": "http://tv.example.com" },
+    { "in": "http://http://tv.example.com", "server": "http://tv.example.com" },
+    { "in": "HTTPS://10.0.0.5:443", "server": "https://10.0.0.5" },
+    { "in": "http://[2001:db8::1]:8080/x", "server": "http://[2001:db8::1]:8080" },
+    { "in": "http://tv.example.com:8080/get.php?username=ana&password=p%26ss%2Fw&type=m3u_plus&output=ts", "server": "http://tv.example.com:8080", "username": "ana", "password": "p&ss/w" },
+    { "in": "tv.example.com/get.php?password=b&username=a", "server": "http://tv.example.com", "username": "a", "password": "b" },
+    { "in": "http://tv.example.com/get.php?username=a%zz&password=b", "server": "http://tv.example.com", "username": "a%zz", "password": "b" },
+    { "in": "", "server": null },
+    { "in": "ftp://tv.example.com", "server": null },
+    { "in": "http://", "server": null },
+    { "in": "javascript:alert(1)", "server": null },
+    { "in": "tv.example.com:99999", "server": null }
+  ],
+  "cleanName": [
+    { "in": "UK: Harbor News FHD", "out": "harbor news" },
+    { "in": "|US| Harbor News [HEVC]", "out": "harbor news" },
+    { "in": "Harbor-News 4K", "out": "harbor news" },
+    { "in": "Café Música", "out": "cafe musica" },
+    { "in": "Harbor News +1", "out": "harbor news plus 1" },
+    { "in": "The Long Bridge (2021)", "out": "the long bridge 2021" },
+    { "in": "HD", "out": "hd" },
+    { "in": "Новости 24 HD", "out": "новости 24" },
+    { "in": "العربية", "out": "العربية" },
+    { "in": "***", "out": "***" }
+  ],
+  "adult": [
+    { "in": "XXX", "out": true }, { "in": "Adults 18+", "out": true }, { "in": "For Adults", "out": true }, { "in": "+18 Movies", "out": true },
+    { "in": "Adult Swim", "out": false }, { "in": "Sports 18", "out": false }, { "in": "Adulting 101", "out": false }, { "in": "News", "out": false }
+  ],
+  "title": [
+    { "in": "TW9ybmluZyBDYWbDqQ==", "out": "Morning Café" },
+    { "in": "Morning Café", "out": "Morning Café" },
+    { "in": "News", "out": "News" },
+    { "in": "Football", "out": "Football" },
+    { "in": "SGFyYm9y", "out": "Harbor" },
+    { "in": "", "out": "" }
+  ],
+  "redact": [
+    { "in": "GET http://tv.example.com:8080/live/ana/secret9/1.ts failed", "out": "GET http://tv.example.com:8080/live/***/***/1.ts failed" },
+    { "in": "http://tv.example.com/ana/secret9/1.ts", "out": "http://tv.example.com/***/***/1.ts" },
+    { "in": "http://tv.example.com/player_api.php?username=ana&password=p%26s&action=x", "out": "http://tv.example.com/player_api.php?username=***&password=***&action=x" },
+    { "in": "https://ana:secret9@tv.example.com/a.m3u8?token=abc", "out": "https://***@tv.example.com/a.m3u8?token=***" },
+    { "in": "nothing to hide", "out": "nothing to hide" }
+  ],
+  "xtreamLink": [
+    { "server": "http://tv.example.com:8080", "username": "ana", "password": "pw", "type": "live", "id": "10001", "ext": "ts", "out": "http://tv.example.com:8080/live/ana/pw/10001.ts" },
+    { "server": "http://tv.example.com", "username": "ana+test@exämple", "password": "p&ss/wörd?#%", "type": "movie", "id": "5", "ext": "mkv", "out": "http://tv.example.com/movie/ana%2Btest%40ex%C3%A4mple/p%26ss%2Fw%C3%B6rd%3F%23%25/5.mkv" },
+    { "server": "http://tv.example.com", "username": "a", "password": "b c", "type": "series", "id": "7", "ext": "mp4", "out": "http://tv.example.com/series/a/b%20c/7.mp4" }
+  ],
+  "help": [
+    { "why": "offline", "online": false, "cause": "NoInternet", "certain": true },
+    { "why": "expired", "expired": true, "http": 403, "cause": "AccountExpired", "certain": true },
+    { "why": "format", "format": true, "cause": "FormatNotSupported", "certain": true },
+    { "why": "limit", "limitReached": true, "http": 403, "cause": "ConnectionLimit", "certain": false },
+    { "why": "429", "http": 429, "cause": "ConnectionLimit", "certain": false },
+    { "why": "legal", "http": 451, "cause": "Region", "certain": false },
+    { "why": "403 without an account", "http": 403, "cause": "Region", "certain": false },
+    { "why": "browser", "blocked": true, "cause": "BrowserBlocked", "certain": false },
+    { "why": "404", "http": 404, "cause": "ChannelOffline", "certain": false },
+    { "why": "timeout", "cause": "ChannelOffline", "certain": false }
+  ],
+  "favourite": [
+    { "why": "same id and name", "saved": ["1", "harbor news"], "items": [["1", "harbor news"], ["2", "lantern kids"]], "out": "1" },
+    { "why": "renamed", "saved": ["1", "harbor news"], "items": [["1", "harbor news one"], ["2", "lantern kids"]], "out": "1" },
+    { "why": "ids shuffled", "saved": ["1", "harbor news"], "items": [["1", "lantern kids"], ["2", "harbor news"]], "out": "2" },
+    { "why": "new id", "saved": ["1", "harbor news"], "items": [["9", "harbor news"], ["10", "harbor news"]], "out": "9" },
+    { "why": "gone", "saved": ["1", "harbor news"], "items": [["2", "lantern kids"]], "out": null }
+  ],
+  "backup": {"passphrase":"correct horse – batterie","file":{"format":"airtime-backup","version":1,"kdf":{"name":"PBKDF2-HMAC-SHA256","iterations":600000,"salt":"8yVDaQ/6OeWD/L36auXqmw=="},"cipher":"AES-256-GCM","nonce":"5HFlIZPs+dq91C/F","data":"+5lEjhEpNqZ3pvtG7BK7fyb75P1CLAF0SlNeuCwHpMv4mCOx8sElzBO+WU1A98QCKlGFIvsIqEUmxDU/uDYiMQuuIIdzCqDk1iqhG3SL1rMCW0FWH6pGUDPCh3wNtdECFFxIakBjf07IjTu+f1D8YCEKFKMoLU0bzm6seg+85THdPVWY4UH1qHAWjuy3GVRQepq8lGcafw=="},"content":"{\"created\":1767225600,\"sources\":[{\"kind\":\"xtream\",\"name\":\"Café\",\"server\":\"http://tv.example.com\",\"username\":\"ana\",\"password\":\"demo\"}]}"}
+}

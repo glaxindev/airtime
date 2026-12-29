@@ -1,0 +1,46 @@
+# Private or third-party reference material (see docs/DECISIONS.md, 12)
+/Airtime project plan.pdf
+/HomePage UI.jpg
+/airtime-build-prompt.md
+/airtime-logo-files.zip
+
+# Local agent tools
+/.claude/
+
+# Secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Android
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+
+# Web
+node_modules/
+dist/
+dist-test/
+!/web/.env.checks
+coverage/
+playwright-report/
+test-results/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Generated test streams
+/shared/test-streams/loops/
+/shared/test-streams/bundle/clips/
+/android/decoder-ffmpeg/out/
+
+# The TV app beside the website, made by "npm run apk"
+/web/public/airtime-tv.*

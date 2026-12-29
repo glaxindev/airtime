@@ -1,0 +1,13 @@
+{
+  "code": "7K3M-Q9TR-XW2C",
+  "key": "bd108d8b76dab1ca0e392e7a21ea067d686c65d4835e0c450c6e2ba9f7391df9",
+  "token": "ace9c2988b00a133d0813c3b1b3eb514",
+  "data": {
+    "kind": "xtream",
+    "name": "Café",
+    "n": 1
+  },
+  "file": "#EXTM3U\n",
+  "nonce": "000102030405060708090a0b",
+  "sealed": "000102030405060708090a0b31a5df7a682f4d14826525a56fa301d9b56c983d1525babec117f9288438744626f428615f455097b67c81c56b482834bea15f6b15d8956cbe5ebb598571b22e9c7d"
+}

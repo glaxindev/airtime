@@ -1,0 +1,8 @@
+<resources>
+    <color name="bg">#07080A</color>
+    <style name="Theme.Airtime" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowSplashScreenBackground" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31">@color/bg</item>
+    </style>
+</resources>

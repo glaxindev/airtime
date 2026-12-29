@@ -1,0 +1,6 @@
+<!-- The logo's four bars without the tile, for use inside the app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="40dp" android:height="36dp" android:viewportWidth="68" android:viewportHeight="62">
+    <group android:translateX="-26" android:translateY="-29">
+        <path android:fillColor="#FFFFFF" android:pathData="M26,36a7,7 0,0 1,14 0v48a7,7 0,0 1,-14 0zM44,44a7,7 0,0 1,14 0v32a7,7 0,0 1,-14 0zM62,52a7,7 0,0 1,14 0v16a7,7 0,0 1,-14 0zM80,60a7,7 0,1 1,14 0a7,7 0,1 1,-14 0z"/>
+    </group>
+</vector>
