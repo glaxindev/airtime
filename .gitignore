@@ -1,0 +1,41 @@
+# Private or third-party reference material (see docs/DECISIONS.md, 12)
+/Airtime project plan.pdf
+/HomePage UI.jpg
+/airtime-build-prompt.md
+/airtime-logo-files.zip
+
+# Local agent tools
+/.claude/
+
+# Secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Android
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+captures/
+
+# Web
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Generated test streams
+/shared/test-streams/loops/
+/shared/test-streams/bundle/clips/
+/android/decoder-ffmpeg/out/
