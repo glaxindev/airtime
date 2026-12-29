@@ -1,5 +1,7 @@
 # Airtime: Phase 0 plan
 
+> **Changed since this plan was approved:** there is no phone app, and the design is the one in `docs/design/prototype.html`. See `DECISIONS.md`, 27 and 28.
+
 Checked on 29 December 2026. `airtime-build-prompt.md` is the source of truth ("the brief"). The project plan PDF fills gaps only.
 
 Nothing has been built yet. Everything under "Checked" was measured or read during Phase 0. Everything else is a plan.

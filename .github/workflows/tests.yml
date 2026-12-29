@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :core-model:test :core-network:test :app-tv:assembleRelease :app-phone:assembleRelease --console=plain
+      - run: ./gradlew :core-model:test :core-network:test :app-tv:testDebugUnitTest :app-tv:assembleRelease --console=plain
         working-directory: android
 
   web:
@@ -30,6 +30,9 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
       - name: Colours and sizes match the shared file
         run: node shared/tokens/generate.mjs --check
+      - name: Phone setup page
+        run: npm ci && npm test
+        working-directory: shared/phone
       - run: npm ci
         working-directory: web
       - run: npm test

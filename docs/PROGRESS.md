@@ -4,12 +4,62 @@
 | --- | --- |
 | 0. Plan | Approved |
 | 1. Playback proof | **Built, waiting for tests on real devices** |
-| 2. Foundation | **Built, waiting for approval** |
-| 3. Design | Not started |
-| 4. TV app | Not started |
-| 5. Phone and web | Not started |
+| 2. Foundation | Approved |
+| 3. Design | Approved |
+| 4. TV app | **Built, waiting for approval and tests on a real TV** |
+| 5. Web | **Started:** Sources, Add source, Home, Live and the player. Not yet: Movies, Series, details, Search, Settings, managing categories, editing a source, backup, installing as an app |
 | 6. Harden | Not started |
 | 7. Release | Not started |
+
+## Phases 3 and 4, 29 December 2026
+
+The phone app is gone. The approved design is in `docs/design/prototype.html`, and both apps now use it.
+
+**TV:** Sources, adding and editing a source, setup by phone, Home, Live with preview, Movies, Series, details, Search, the player with Playback help, Settings, categories, hidden and new channels, and encrypted backup.
+
+**Web:** Sources, adding a source (login, link or file), Home, Live with preview, the player with Playback help, continue watching, favourites, light theme.
+
+### Measured, release builds on the development computer
+
+| | Target | TV emulator, Android 16 | Chrome |
+| --- | --- | --- | --- |
+| Cold start | 2 s | 0.32 to 0.50 s | 0.2 s |
+| Channel change | 2 s | not timed | 0.3 s, local streams |
+| First channels | 5 s | 0.3 s (Phase 2) | 0.3 s |
+| Memory with 50,000 items | 200 MB | 136 to 147 MB | 24 MB of script memory |
+| Search over 50,000 | 200 ms | 4 ms (Phase 2) | 107 ms, 60 of them waiting for typing to stop |
+| First load | 200 KB | | 149.7 KB |
+| Movement | 60 frames a second | **42 to 54, below target** | 60 |
+
+The TV app needs about 10 to 12 ms for a frame, inside the 16.7 ms available, yet the emulator shows fewer frames. An earlier run the same day gave 50 to 60. Only a real TV can settle this: **needs device test**.
+
+### Tests
+
+- TV: 15 tests on the emulator drive the whole app with remote keys and check focus and Back on every main screen. All pass, also `livePlayerAndBack` with the emulator slowed down. 33 unit tests and 8 library tests pass.
+- The phone page passed 8 checks in Chrome against the **release** build of the TV app.
+- Web: 88 unit tests and 31 Chrome tests pass, on the finished build.
+- The GitHub tests include the new ones, but **have never run**. TV tests need an emulator and run only on a computer.
+
+### Found by testing and fixed
+
+- TV: choosing a category and pressing Right at once could send focus to the menu, because the list looked empty for a moment.
+- TV: returning from Settings could land on the current tab, not on the Settings button.
+- TV: the first letter typed quickly was lost.
+- TV: category counts included hidden channels. The next episode started without showing its name.
+- TV: the release build failed after phone setup was added.
+- Web: pressing Launch right after adding a source could jump back to Sources (7 times out of 12 before, 0 of 12 after).
+- Web: channels with Dolby sound were called offline. Now it says the browser cannot play the format.
+
+### Known limits
+
+- Not tried on the TV yet: Playback help for an expired account, "Open in another player", changing subtitles or quality in the new player, the New channels tray, TalkBack, and the local network question of Android 17.
+- Without a certificate the phone page uses plain HTTP. What you type is encrypted, but someone already controlling your home network could change the page itself.
+- The browser stores logins without strong protection. The Add source page says so.
+- The test screens are still in both apps. Remove them before release.
+
+### Licences
+
+New on the web: Base UI, TanStack Virtual (MIT), Lucide (ISC). New on the TV: Ktor, Coil and ZXing (Apache 2.0). Inter (OFL 1.1) replaces Figtree. All fit GPL-3.0.
 
 ## Phase 2, 29 December 2026
 
@@ -78,7 +128,7 @@ Problems found by testing and fixed:
 
 ## Not verified yet
 
-- Anything on a real TV, box, phone or remote: **needs device test**. Steps are in `DEVICE_TESTS.md`.
+- Anything on a real TV, box or remote: **needs device test**. Steps are in `DEVICE_TESTS.md`.
 - Android 7 to 13 and Android 15, passthrough to a soundbar, 4K, HDR and long playback.
 - Firefox, Edge and Safari.
 - Real providers. Everything was tested against the mock one and the public Free channels list.
