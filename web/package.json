@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "size": "node scripts/size.mjs",
-    "test:e2e": "vite build && playwright test"
+    "apk": "node scripts/apk.mjs",
+    "build:test": "vite build --mode checks --outDir dist-test",
+    "test:e2e": "npm run build:test && playwright test"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
@@ -25,6 +27,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.12",

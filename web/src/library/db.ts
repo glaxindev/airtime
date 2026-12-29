@@ -11,6 +11,8 @@ export interface SourceRow {
   file?: Blob;
   lastRefresh?: number; problem?: string; status?: AccountStatus; expires?: number; max?: number; active?: number; formats: string[];
   lastGroup?: string; lastChannel?: string; lastFormat?: string;
+  /** Channels that arrive with a refresh wait in the New list until the user accepts them. */
+  holdNew?: boolean;
 }
 /** One import of one kind of item. A refresh fills a new library while the old one stays in use, then they swap. */
 export interface LibraryRow { id: number; sourceId: number; type: ItemType; ready: 0 | 1; items: number; skipped: number; finished?: number }
@@ -40,6 +42,7 @@ export class AirtimeDb extends Dexie {
   progress!: Table<ProgressRow>;
   recents!: Table<RecentRow>;
   hiddenItems!: Table<HiddenItemRow>;
+  newItems!: Table<ItemKey>;
   categoryChoices!: Table<CategoryChoiceRow>;
 
   constructor(name = "airtime") {
@@ -57,5 +60,6 @@ export class AirtimeDb extends Dexie {
       hiddenItems: "[sourceId+type+providerId], sourceId",
       categoryChoices: "[sourceId+type+categoryId], sourceId",
     });
+    this.version(2).stores({ newItems: "[sourceId+type+providerId], sourceId" });
   }
 }

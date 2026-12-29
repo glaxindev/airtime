@@ -1,6 +1,7 @@
 package app.airtime.design
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -42,16 +43,17 @@ object Scenes {
     fun ready(key: String): Scene? = synchronized(kept) { kept[key] }
     fun trim() = synchronized(kept) { kept.clear() }
 
-    /** The picture at [url], or a painted one in the colours of [seed] when there is none or it fails. */
+    /** The picture at [url], or one of the app's own when there is none or it fails. [seed] is the name of a page, or of a channel or title. */
     suspend fun load(context: Context, url: String?, seed: String): Scene {
-        val key = url ?: "seed:$seed"
+        val own = Pictures.own(seed)
+        val key = url ?: "own:$own"
         ready(key)?.let { return it }
         return withContext(Dispatchers.Default) {
             val picture = url?.let {
                 val request = ImageRequest.Builder(context).data(it).size(960, 540).allowHardware(false).build()
                 (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
             }
-            val scene = if (picture != null) Pictures.scene(key, picture) else Pictures.scene("seed:$seed", Pictures.painted(seed), wide = true)
+            val scene = if (picture != null) Pictures.scene(key, picture) else ready("own:$own") ?: Pictures.scene("own:$own", BitmapFactory.decodeResource(context.resources, own, BitmapFactory.Options().apply { inScaled = false }), wide = true)
             // A failed picture is not kept under its address, so it is tried again next time.
             scene.also { synchronized(kept) { kept[it.key] = it } }
         }
@@ -73,7 +75,7 @@ private fun gradient(seed: String, colours: Pair<Color, Color>) = Modifier.drawB
 fun ChannelArt(name: String, logo: String?, modifier: Modifier = Modifier, small: Boolean = false, faded: Boolean = false) {
     var shown by remember(logo) { mutableStateOf(false) }
     val colours = remember(name) { if (faded) Color(0xFF4A4E55) to Color(0xFF2B2E33) else Pictures.colours(name) }
-    Box(modifier.then(if (shown) Modifier.drawBehind { drawRect(PLATE) } else gradient(name, colours)), Alignment.Center) {
+    Box(modifier.then(if (shown) Modifier.drawBehind { drawRect(PLATE); drawRect(Brush.radialGradient(listOf(Color(0xFF727985), Color(0x00727985)), radius = size.width * .62f)) } else gradient(name, colours)), Alignment.Center) {
         if (!shown) {
             val text = if (small) initials(name) else name
             val size = if (small) 15 else if (name.length <= 10) 24 else if (name.length <= 18) 19 else 16
@@ -93,6 +95,7 @@ fun Artwork(url: String?, seed: String, modifier: Modifier = Modifier, onShown: 
 }
 
 private fun lerpDark(c: Color) = androidx.compose.ui.graphics.lerp(c, Color(0xFF0B0D12), .42f)
+/** Logos come in black and in white. A light in the middle keeps both readable. */
 private val PLATE = Brush.verticalGradient(listOf(Color(0xFF343942), Color(0xFF22252B)))
 
 @Composable

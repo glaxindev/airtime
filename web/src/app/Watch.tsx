@@ -1,4 +1,4 @@
-import { ArrowLeft, Captions, Heart, List, Maximize, Minimize, Pause, PictureInPicture2, Play, RefreshCw, SkipForward, SlidersHorizontal, AudioLines, Volume2, VolumeX, Layers } from "lucide-react";
+import { ArrowLeft, Captions, EyeOff, Heart, List, Maximize, Minimize, Pause, PictureInPicture2, Play, RefreshCw, SkipForward, SlidersHorizontal, AudioLines, Volume2, VolumeX, Layers } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { explain } from "../core/playback";
 import { library } from "../library/client";
@@ -7,7 +7,7 @@ import { VideoSlot } from "./Live";
 import { engine, info, playNext, retry, video, watch, zap, type Playing } from "./playback";
 import { focusBack } from "./keys";
 import { clock, t, time2 } from "./strings";
-import { go, minute, part, setFavourite, useFavourites, useLibrary, useNow, useStore } from "./state";
+import { changed, go, minute, part, setFavourite, useFavourites, useLibrary, useNow, useStore } from "./state";
 import { Buffering, Button, ChannelArt, IconButton, MenuButton, Progress, type Option } from "./ui";
 
 type Fit = "contain" | "cover" | "fill";
@@ -21,6 +21,7 @@ export function Watch({ p }: { p: Playing }) {
   useStore(minute);
   const failed = i.phase === "failed" || p.empty, paused = i.phase === "paused";
   const back = useCallback(() => { if (document.fullscreenElement) void document.exitFullscreen(); if (history.length > 1) history.back(); else go("home", id, true); }, [id]);
+  const hide = () => { void library.hide(id, item).then(changed); back(); };
 
   const wake = useCallback(() => { setAwake(true); clearTimeout(sleep.current); sleep.current = window.setTimeout(() => setAwake(false), 5000); }, []);
   useEffect(() => { wake(); box.current?.focus(); return () => clearTimeout(sleep.current); }, [wake, item.id]);
@@ -61,6 +62,7 @@ export function Watch({ p }: { p: Playing }) {
   const options = [
     ...(i.qualities.length ? [{ title: t.quality, options: [{ label: t.automatic, chosen: i.chosenQuality < 0, onChoose: () => engine.chooseQuality(-1) }, ...i.qualities.map((q) => ({ label: q.name, chosen: q.id === i.chosenQuality, onChoose: () => engine.chooseQuality(q.id) }))] }] : []),
     { title: t.pictureSize, options: (["contain", "cover", "fill"] as const).map((f) => ({ label: t.fit[f], chosen: f === fit, onChoose: () => setFit(f) })) },
+    ...(live ? [{ options: [{ label: t.hideChannel, icon: EyeOff, onChoose: hide }] }] : []),
   ];
   const show = awake || paused || !!failed, first = now[0];
   const title = live ? (first?.title ?? item.name) : item.name;
@@ -90,7 +92,7 @@ export function Watch({ p }: { p: Playing }) {
           </div>
         </div>
         {live ? first && <><Progress part={part(first)} /><p className="times tiny"><span>{clock(first.start)}</span><span>{clock(first.end)}</span></p></>
-          : <><input className="seek" type="range" min={0} max={at.length || 1} step={1} value={at.now} style={{ "--at": `${(at.now / (at.length || 1)) * 100}%` } as React.CSSProperties} aria-label={t.position} aria-valuetext={time2(at.now)} onChange={(e) => { video.currentTime = Number(e.target.value); }} /><p className="times tiny"><span>{time2(at.now)}</span><span>−{time2(Math.max(0, at.length - at.now))}</span></p></>}
+          : <><input className="seek" type="range" min={0} max={at.length || 1} step={1} value={at.now} style={{ "--at": `${(at.now / (at.length || 1)) * 100}%` } as React.CSSProperties} aria-label={t.position} aria-valuetext={time2(at.now)} onKeyDown={(e) => { const by = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (by) { e.preventDefault(); seek(by); } }} onChange={(e) => { video.currentTime = Number(e.target.value); }} /><p className="times tiny"><span>{time2(at.now)}</span><span>−{time2(Math.max(0, at.length - at.now))}</span></p></>}
         {p.needsHeaders && <p className="small dim">{t.needsHeaders}</p>}
       </div>}
       {panel && p.group && <Panel p={p} onClose={() => { setPanel(false); box.current?.focus(); }} />}

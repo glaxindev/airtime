@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const server = "http://localhost:8090";
+import { server } from "./helpers";
 const stats = async () => (await fetch(`${server}/stats`)).json() as Promise<{ open: number; mostAtOnce: number; total: number; log: string[] }>;
 const pick = (page: Page, id: string) => page.locator(`#stream-${id}`).click();
 /** True once pictures are shown and time moves forward. */
@@ -14,7 +14,7 @@ const plays = (page: Page) => expect.poll(async () => {
 test.beforeEach(async ({ page }) => {
   await expect.poll(async () => (await stats()).open).toBe(0);
   await fetch(`${server}/control?reset=1&fail=0`);
-  await page.goto("/#check");
+  await page.goto(`/?server=${server}#check`);
 });
 
 for (const id of ["hls-public-ts", "hls-public-fmp4", "hls-public-mux", "live-ts", "live-ts-2", "live-hls", "clip-ts-h264-aac", "clip-mp4-av1", "clip-webm-vp9"]) {

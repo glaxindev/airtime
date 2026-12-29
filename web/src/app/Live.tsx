@@ -1,12 +1,12 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Heart, Play, RefreshCw, Search, X } from "lucide-react";
+import { Check, EyeOff, Heart, Play, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { library } from "../library/client";
 import type { Group, Shown, SourceInfo } from "../library/library";
 import { info, leave, playing, preview, video, watch } from "./playback";
 import { clock, problemText, t } from "./strings";
-import { changes, minute, part, previewOn, refresh, setFavourite, useFavourites, useLibrary, useLoading, useNow, useRows, useShelves, useStore } from "./state";
-import { Button, ChannelArt, deep, IconButton, Note, Progress, setScene } from "./ui";
+import { changed, changes, minute, part, previewOn, refresh, setFavourite, to, useFavourites, useLibrary, useLoading, useNow, useRows, useShelves, useStore } from "./state";
+import { Button, ChannelArt, deep, IconButton, Note, Progress, setScene, Switch } from "./ui";
 
 const wide = matchMedia("(min-width: 64rem)");
 
@@ -15,23 +15,26 @@ export function LivePage({ source }: { source: SourceInfo }) {
   const [group, setGroup] = useState<Group>((source.lastGroup as Group) ?? "all");
   const [query, setQuery] = useState(""), [chosen, setChosen] = useState<{ item: Shown; place: number }>();
   const categories = useLibrary(() => library.categories(id, "live"), ["categories", id]);
-  const favourites = useLibrary(() => library.rows(id, "live", "favourites", 0, 1), ["favourites count", id])?.total;
+  const favourites = useLibrary(() => library.rows(id, "live", "favourites", 0, 1), ["favourites count", id])?.total, fresh = useLibrary(() => library.rows(id, "live", "new", 0, 1), ["new count", id])?.total;
   const total = useShelves(id)?.live;
-  useEffect(() => { deep.set(true); }, []);
+  useEffect(() => { deep.set(true); if (!chosen) setScene({ seed: "Sources" }); }, []); // eslint-disable-line
   // The background takes its light from the channel.
   useEffect(() => { if (chosen) setScene({ seed: chosen.item.name }); }, [chosen]);
-  const groups: [Group, string, number?][] = [["favourites", t.favourites, favourites], ["recent", t.recent], ["all", t.allChannels, total?.ready ? total.items : undefined], ...(categories ?? []).map((c) => [`c:${c.id}`, c.name] as [Group, string])];
+  const groups: [Group, string, number?][] = [["favourites", t.favourites, favourites], ["recent", t.recent], ...(fresh ? [["new", t.newChannels, fresh] as [Group, string, number]] : []), ["all", t.allChannels, total?.ready ? total.items : undefined], ...(categories ?? []).map((c) => [`c:${c.id}`, c.name, c.items] as [Group, string, number])];
   // A category that is gone after a refresh falls back to the whole list.
   useEffect(() => { if (categories && group.startsWith("c:") && !categories.some((c) => `c:${c.id}` === group)) setGroup("all"); }, [categories, group]);
+  useEffect(() => { if (fresh === 0 && group === "new") setGroup("all"); }, [fresh, group]);
   const choose = (item: Shown, place: number) => { setChosen({ item, place }); if (!query) void library.remember(id, { lastGroup: group, lastChannel: item.id }); };
 
   return (
     <div className="gutter live">
       <div className="cats glass panel" role="group" aria-label={t.categories}>
         {groups.map(([g, name, n]) => <button key={g} type="button" className="item" aria-pressed={g === group && !query} onClick={() => { setGroup(g); setQuery(""); setChosen(undefined); }}><span className="el">{name}</span>{n !== undefined && <span className="tiny dim num">{n.toLocaleString()}</span>}</button>)}
+        <a className="item manage" href={to("settings", id, "categories")}><span className="el dim">{t.manageCategories}</span></a>
       </div>
       <div className="middle-pane">
         <div className="search"><Search aria-hidden /><input type="search" value={query} placeholder={t.searchChannels} aria-label={t.searchChannels} onChange={(e) => setQuery(e.target.value)} />{query && <IconButton icon={X} label={t.close} onClick={() => setQuery("")} />}</div>
+        {group === "new" && !query && <div className="fresh"><p className="small dim">{t.newText}</p><Button icon={Check} onClick={() => void library.accept(id).then(changed)}>{t.acceptAll}</Button></div>}
         {query.trim() ? <Found key="found" source={source} query={query} chosen={chosen?.item} onChoose={choose} /> : <Channels key={group} source={source} group={group} chosen={chosen?.item} onChoose={choose} />}
       </div>
       <Side source={source} chosen={chosen} group={query ? "all" : group} />
@@ -43,7 +46,7 @@ interface ListProps { source: SourceInfo; chosen?: Shown; onChoose: (item: Shown
 
 function Channels({ source, group, chosen, onChoose }: ListProps & { group: Group }) {
   const { id } = source, stamp = useStore(changes), busy = useLoading(id, "live");
-  const { total, get, want } = useRows(id, group, stamp);
+  const { total, get, want } = useRows(id, "live", group, stamp);
   // Starts on the channel that was watched last, when it is in this list.
   const [start, setStart] = useState<number>();
   useEffect(() => { let on = true; void (source.lastChannel ? library.placeOf(id, "live", group, source.lastChannel) : Promise.resolve(0)).then((p) => on && setStart(Math.max(0, p)), () => on && setStart(0)); return () => { on = false; }; }, []); // eslint-disable-line
@@ -85,7 +88,7 @@ function Lines({ source, group, total, start, get, want, chosen, onChoose, searc
   };
   const open = async (item: Shown, i: number) => { if (!item.missing) void watch(source.id, item, { group, place: searching ? await library.placeOf(source.id, "live", "all", item.id) : i }); };
   return (
-    <div className="list" ref={box} role="list" aria-label={t.channels} onKeyDown={(e) => {
+    <div className="list" ref={box} role="list" aria-label={t.channels} data-keep onKeyDown={(e) => {
       const at = aim.current >= 0 ? aim.current : Number((e.target as HTMLElement).closest<HTMLElement>("[data-i]")?.dataset.i);
       const to = e.key === "ArrowDown" ? at + 1 : e.key === "ArrowUp" ? at - 1 : e.key === "PageDown" ? at + 6 : e.key === "PageUp" ? at - 6 : e.key === "Home" ? 0 : e.key === "End" ? total - 1 : NaN;
       if (Number.isNaN(to) || (e.key === "ArrowUp" && at === 0)) return;
@@ -148,8 +151,9 @@ function Side({ source, chosen, group }: { source: SourceInfo; chosen?: { item: 
         {first && <Progress part={part(first)} />}
         {next && <p className="dim next">{t.upNext} <span>{next.title}</span></p>}
       </div>
-      <div className="buttons"><Button primary icon={Play} disabled={item.missing} onClick={() => void watch(source.id, item, { group, place: chosen.place })}>{t.watch}</Button></div>
-      <label className="switch"><span><b>{t.preview}</b><span className="small dim">{t.previewText}</span></span><input type="checkbox" role="switch" checked={on} onChange={(e) => { previewOn.set(e.target.checked); if (!e.target.checked) leave(false); }} /></label>
+      <div className="buttons"><Button primary icon={Play} disabled={item.missing} onClick={() => void watch(source.id, item, { group, place: chosen.place })}>{t.watch}</Button>
+        {group === "new" ? <Button icon={Check} onClick={() => void library.accept(source.id, item.id).then(changed)}>{t.accept}</Button> : !item.missing && <Button icon={EyeOff} onClick={() => void library.hide(source.id, item).then(changed)}>{t.hideChannel}</Button>}</div>
+      <Switch title={t.preview} text={t.previewText} on={on} onChange={(v) => { previewOn.set(v); if (!v) leave(false); }} />
     </aside>
   );
 }

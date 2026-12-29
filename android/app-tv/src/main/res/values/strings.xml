@@ -36,9 +36,8 @@
     <string name="sources_text">Choose where to watch from. Each source keeps its own favourites.</string>
     <string name="launch">Launch</string>
     <string name="add_source">Add source</string>
-    <string name="add_source_text">A provider login or a playlist</string>
-    <string name="kind_xtream">Provider login</string>
-    <string name="kind_playlist">Playlist</string>
+    <string name="kind_xtream">Xtream login</string>
+    <string name="kind_playlist">M3U playlist</string>
     <string name="kind_free">Built in</string>
     <string name="free_channels">Free channels</string>
     <string name="free_text">Public channels from around the world. Some may be offline or not available in your region.</string>
@@ -175,9 +174,15 @@
     <string name="problem_empty">The list has no channels in it.</string>
     <!-- Add source -->
     <string name="edit_source">Edit source</string>
-    <string name="way_link">Playlist link</string>
-    <string name="way_file">Playlist file</string>
+    <string name="way_link">M3U link</string>
+    <string name="way_file">M3U file</string>
     <string name="way_file_text">Choose an .m3u file on this TV or a USB drive. Airtime keeps its own copy.</string>
+    <string name="way_login_text">Server address, username and password</string>
+    <string name="way_link_text">A playlist address ending in .m3u or .m3u8</string>
+    <string name="way_file_short">A playlist on this TV or a USB drive</string>
+    <string name="way_phone_short">Scan a code and type there. No app needed.</string>
+    <string name="plays">What Airtime plays</string>
+    <string name="plays_text">HLS, MPEG-TS, MP4, MKV, DASH and RTSP. H.264, HEVC, AV1, VP9 and MPEG-2. AAC, MP3, AC-3, DTS and more.</string>
     <string name="way_phone">Use your phone</string>
     <string name="way_phone_text">Type on your phone instead. Press OK to show a code to scan.</string>
     <string name="server_address">Server address</string>

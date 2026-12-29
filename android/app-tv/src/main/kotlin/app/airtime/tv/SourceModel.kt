@@ -179,7 +179,9 @@ class SourceModel(val app: AppModel, val id: Long) {
         // Channels the user knows first, then the start of the list.
         val recent = repo.list(id, ItemType.Live, Group.Recent).slice(0, 6)
         val onNow = (recent + dao.everything(id, ItemType.Live, 14, 0)).distinctBy { it.providerId }.filter { c -> channels.none { it.providerId == c.providerId } }.take(12)
-        val hero = lead(fresh) ?: channels.firstOrNull { it.libraryId >= 0 } ?: onNow.firstOrNull()
+        // Movies and Series open with their newest title, so Home passes over those two and has a picture of its own.
+        val taken = listOf(ItemType.Movie, ItemType.Series).mapNotNull { lead(dao.recentlyAdded(id, it, 20))?.logo }
+        val hero = fresh.firstOrNull { it.logo != null && it.logo !in taken } ?: lead(fresh) ?: channels.firstOrNull { it.libraryId >= 0 } ?: onNow.firstOrNull()
         return HomeContent(hero, rows(
             HomeRow(RowKind.Favourites, channels.map { HomeItem(it) }), HomeRow(RowKind.Continue, started.map(::part)),
             HomeRow(RowKind.OnNow, onNow.map { HomeItem(it) }), HomeRow(RowKind.Recent, fresh.map { HomeItem(it) }),
@@ -189,9 +191,7 @@ class SourceModel(val app: AppModel, val id: Long) {
     private suspend fun titles(type: ItemType): HomeContent {
         val fresh = dao.recentlyAdded(id, type, 20).ifEmpty { dao.everything(id, type, 20, 0) }
         val started = repo.continueWatching(id).filter { it.item.type == type }
-        // Each page opens with a picture of its own, so the one on Home is passed over.
-        val home = lead(newest())
-        return HomeContent(fresh.firstOrNull { it.logo != null && it.logo != home?.logo } ?: lead(fresh), rows(
+        return HomeContent(lead(fresh), rows(
             HomeRow(RowKind.Recent, fresh.map { HomeItem(it) }), HomeRow(RowKind.Continue, started.map(::part)),
             HomeRow(RowKind.Favourites, repo.favourites(id, type).map { HomeItem(it) }), HomeRow(RowKind.Categories, emptyList(), dao.categories(id, type).first().filter { it.items > 0 }),
         ))

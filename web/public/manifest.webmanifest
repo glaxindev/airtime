@@ -1,9 +1,10 @@
 {
   "name": "Airtime",
   "short_name": "Airtime",
-  "description": "Something good is always on.",
-  "theme_color": "#0B0C0E",
-  "background_color": "#0B0C0E",
+  "id": "/",
+  "description": "A free player for your own live TV, movies and series.",
+  "theme_color": "#07080a",
+  "background_color": "#07080a",
   "display": "standalone",
   "start_url": "/",
   "icons": [

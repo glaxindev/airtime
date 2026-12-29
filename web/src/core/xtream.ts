@@ -56,7 +56,7 @@ export function readDetails(root: Json): Details {
   const i = object(root.info) ?? {};
   // A list, a list of one, or a plain link, depending on the panel.
   const b = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : i.backdrop_path;
-  return { plot: text(i, "plot", "description"), genre: text(i, "genre"), released: text(i, "releasedate", "releaseDate", "release_date"), seconds: whole(i, "duration_secs"), rating: decimal(i, "rating"), backdrop: typeof b === "string" ? webLink(b) : undefined };
+  return { plot: text(i, "plot", "description"), genre: text(i, "genre"), released: text(i, "releasedate", "releaseDate", "release_date"), seconds: whole(i, "duration_secs"), rating: decimal(i, "rating"), cast: text(i, "cast", "actors"), backdrop: typeof b === "string" ? webLink(b) : undefined };
 }
 
 export const readProgrammes = (root: Json): Programme[] => records(root.epg_listings).flatMap((o): Programme[] => {

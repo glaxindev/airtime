@@ -55,14 +55,14 @@ class KeepTest : Remote() {
         val file = phone.send("take").file
         close(); clean()
         launch()
-        expectFocus("Free channels"); press(RIGHT, OK); expectFocus("Provider login"); press(DOWN, DOWN); if (focus()?.contains("phone") != true) press(DOWN)
+        expectFocus("Free channels"); repeat(4) { press(RIGHT); pause(150) }
         expectFocus("Use your phone"); press(OK); expect("Scan with your phone"); expect(":8123")
         val next = Phone(find(Regex("[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}")))
         next.send("hello"); next.send("restore", file) { put("passphrase", "a long secret") }
         expect("Restore this backup?"); expectFocus("Allow"); press(OK); assertEquals("done", next.wait()); expect("Your backup is restored"); shot("restored")
         pause(500); press(BACK); pause(700); if (!shows("Choose where to watch")) press(BACK)
         expect("Choose where to watch"); expect("demo"); pause(700); assertTrue("focus must not vanish", focus() != null)
-        repeat(3) { press(RIGHT); pause(150) }; expectFocus("Add source"); press(LEFT)
+        repeat(3) { press(RIGHT); pause(150) }; expectFocus("M3U file"); repeat(3) { press(LEFT); pause(150) }
         expectFocus("demo"); press(OK); expectFocus("Play"); expect("Favourite channels", 12); shot("restored_home")
     }
 }

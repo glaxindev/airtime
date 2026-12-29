@@ -1,9 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
 fun property(name: String) = providers.gradleProperty("airtime.$name").get()
+
+val checks = property("includeChecks").toBoolean()
+/** The release key, from keystore.properties or from the environment. Neither is ever in Git. See docs/RELEASE.md. */
+val keys = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load) }
+fun key(name: String, variable: String): String? = keys.getProperty(name) ?: providers.environmentVariable(variable).orNull?.ifBlank { null }
 
 android {
     namespace = "app.airtime.tv"
@@ -17,17 +24,28 @@ android {
         versionName = property("versionName")
         // Off for Google Play, because the public list is not checked there.
         buildConfigField("boolean", "INCLUDE_FREE_CHANNELS", property("includeFreeChannels"))
-        // Lets tests open a source from the mock provider. Off in store builds.
-        buildConfigField("String", "TEST_SERVER", if (property("includeChecks").toBoolean()) "\"${property("testServer")}\"" else "\"\"")
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     }
+    signingConfigs {
+        key("storeFile", "AIRTIME_KEYSTORE")?.let { file ->
+            create("release") {
+                storeFile = rootProject.file(file)
+                storePassword = key("storePassword", "AIRTIME_KEYSTORE_PASSWORD")
+                keyAlias = key("keyAlias", "AIRTIME_KEY_ALIAS")
+                keyPassword = key("keyPassword", "AIRTIME_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
+        // Lets tests open a source from the pretend provider. Empty in releases.
+        val server = "\"${property("testServer")}\""
+        debug { buildConfigField("String", "TEST_SERVER", server) }
         release {
+            buildConfigField("String", "TEST_SERVER", if (checks) server else "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Until Phase 7: lets test builds be installed by hand. Real signing arrives in Phase 7.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug").also { logger.warn("No release key: this release build is signed with the debug key and is for testing only. See docs/RELEASE.md.") }
         }
     }
     buildFeatures {
@@ -57,6 +75,6 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
-    // Test streams and the hidden device report. Left out of store builds.
-    if (property("includeChecks").toBoolean()) implementation(project(":check"))
+    // Test streams and the device report. Never in a real release.
+    if (checks) implementation(project(":check")) else debugImplementation(project(":check"))
 }

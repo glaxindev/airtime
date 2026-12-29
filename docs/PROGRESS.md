@@ -3,13 +3,67 @@
 | Phase | State |
 | --- | --- |
 | 0. Plan | Approved |
-| 1. Playback proof | **Built, waiting for tests on real devices** |
+| 1. Playback proof | Built, **waiting for tests on real devices** |
 | 2. Foundation | Approved |
 | 3. Design | Approved |
-| 4. TV app | **Built, waiting for approval and tests on a real TV** |
-| 5. Web | **Started:** Sources, Add source, Home, Live and the player. Not yet: Movies, Series, details, Search, Settings, managing categories, editing a source, backup, installing as an app |
-| 6. Harden | Not started |
-| 7. Release | Not started |
+| 4. TV app | Built, **waiting for tests on a real TV** |
+| 5. Web | Built, waiting for approval |
+| 6. Harden | Done as far as emulators allow. See "Not verified yet" |
+| 7. Release | Prepared. **Nothing is published.** Open: the name, the signing key, a real TV |
+
+## Phases 5, 6 and 7, 29 December 2026
+
+**Web, new:** Movies, Series, categories, details with episodes, Search, Settings, managing categories and channels, new channels, editing a source, encrypted backup, opening the last source, Install App with the APK download, installing the site as an app, opening without internet.
+
+**Both, changed after the owner's review:** dark only, one tile for each kind of source, the agreed picture on every page, no scroll bars and no sideways scrolling on the web.
+
+**Phone setup** was already web based and stays so: the code on the TV opens a page in the phone's browser, which the TV itself serves on the home network. There is no phone app.
+
+**Release:** README, privacy policy, security policy, contribution guide, deployment and release guides, store texts, screenshots with invented content, signed APK and Play bundle, a GitHub workflow that makes a draft release.
+
+### Measured, release builds on the development computer
+
+| | Target | TV emulator, Android 16 | Chrome |
+| --- | --- | --- | --- |
+| Cold start | 2 s | 0.21 to 0.31 s. On Android 7: 0.56 to 0.96 s | 0.2 s |
+| Memory with 50,000 items | 200 MB | 164 MB | 24 MB of script memory (Phase 4) |
+| Memory after 12 minutes of live TV | 200 MB | 141 MB, steady (debug build) | not measured |
+| Late frames while moving | | 0 to 6% | |
+| First load | 200 KB | | 158 KB |
+| App size | | 9.2 MB APK, 12 MB Play bundle | |
+
+Import, first channels and search did not change. Their numbers are below, under Phase 2 and Phases 3 and 4.
+
+### Tests
+
+- TV: 21 tests drive the app by remote keys on Android 16. All pass.
+- The first 15 of them also pass on Android 7.0, the oldest version supported.
+- Web: 89 unit tests and 42 Chrome tests pass on the finished build with its security policy. One checks every page for accessibility faults that a tool can find.
+- The phone page was opened from a running TV app at 360 and 320 pixels wide.
+- The signed APK and Play bundle were built with a throwaway key. The release has no test screens and no test server address.
+
+### Tried for the first time on the TV, all working
+
+An account that expires while watching, refused accounts, a provider with damaged data, a slow one, one that redirects, sound and subtitle choice, the question before opening another player, and the tray for new channels.
+
+### Security review
+
+- No logging in either app. Certificate errors always stop a connection. No text from a provider is ever treated as page code.
+- `npm audit` finds nothing for the website or the phone page.
+- The TV app has one entry point for other apps, its start screen, and takes nothing from them in a release.
+- Accepted: plain HTTP sources, logins stored in the browser, and the phone page over plain HTTP. `SECURITY.md` explains each one.
+
+### Found by testing and fixed
+
+- Web: the Right key moved the whole page. Text ran under the logo while scrolling. Black channel logos could not be seen.
+- TV: "Type on the TV" on the phone screen went back to Sources, not to the form.
+- Phone page: buttons used the wrong font and size.
+- Both: Free channels showed a few TV channels as movies, and a playlist's logo filled the whole Movies background.
+
+### Known limits
+
+- When a server does not answer at all, the TV app takes about a minute to say so. It shows that it is loading, and goes on by itself when the server returns.
+- The phone page uses the phone's own font, not Inter.
 
 ## Phases 3 and 4, 29 December 2026
 
@@ -55,7 +109,6 @@ The TV app needs about 10 to 12 ms for a frame, inside the 16.7 ms available, ye
 - Not tried on the TV yet: Playback help for an expired account, "Open in another player", changing subtitles or quality in the new player, the New channels tray, TalkBack, and the local network question of Android 17.
 - Without a certificate the phone page uses plain HTTP. What you type is encrypted, but someone already controlling your home network could change the page itself.
 - The browser stores logins without strong protection. The Add source page says so.
-- The test screens are still in both apps. Remove them before release.
 
 ### Licences
 
@@ -128,8 +181,13 @@ Problems found by testing and fixed:
 
 ## Not verified yet
 
-- Anything on a real TV, box or remote: **needs device test**. Steps are in `DEVICE_TESTS.md`.
-- Android 7 to 13 and Android 15, passthrough to a soundbar, 4K, HDR and long playback.
+- **Anything on a real TV, box or remote: needs device test.** Steps are in `DEVICE_TESTS.md`. This includes movement at 60 frames a second, 4K, HDR, Dolby sound to a soundbar, and hours of playback.
+- **Real Xtream and M3U providers.** Everything was tested against the pretend one and the public Free channels list.
+- The comparison with three other players that the brief asks for. It needs them installed on one real device. Steps are in `DEVICE_TESTS.md`.
+- TalkBack on the TV, read aloud. The spoken labels are tested, listening to them is not.
+- The local network question of Android 17 on a TV.
+- Opening a film in another player that is really installed.
+- Android 8 to 13 and 15. Android 7, 14 and 16 were used.
 - Firefox, Edge and Safari.
-- Real providers. Everything was tested against the mock one and the public Free channels list.
-- The GitHub tests.
+- The website on a public address, and both GitHub workflows. They have never run.
+- Whether the name "Airtime" is free to use. See `RELEASE.md`.

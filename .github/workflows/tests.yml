@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :core-model:test :core-network:test :app-tv:testDebugUnitTest :app-tv:assembleRelease --console=plain
+      - run: ./gradlew test :app-tv:assembleRelease --console=plain
         working-directory: android
 
   web:

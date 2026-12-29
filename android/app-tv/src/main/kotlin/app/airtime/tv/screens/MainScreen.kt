@@ -153,6 +153,9 @@ private const val FIRST_ROW = 346
 private const val ROW = 168
 private const val ACTIVE = 118
 
+/** The page's own picture, for when its large item has none. */
+private fun pageOf(type: ItemType?) = when (type) { ItemType.Movie -> "Movies"; ItemType.Series -> "Series"; else -> "Home" }
+
 /** Home, Movies and Series: one large item, then calm rows. [type] is null on Home. */
 @Composable
 private fun RowsPage(app: AppModel, source: SourceModel, content: HomeContent?, type: ItemType?, page: FocusRequester) {
@@ -166,7 +169,7 @@ private fun RowsPage(app: AppModel, source: SourceModel, content: HomeContent?, 
     LaunchedEffect(top, active, details, hero) {
         if (!top) return@LaunchedEffect
         app.backdrop.deep = active >= 0
-        if (active < 0) app.picture = (details?.backdrop ?: hero.logo.takeIf { hero.type != ItemType.Live }) to hero.name
+        if (active < 0) app.picture = details?.backdrop to pageOf(type) // A poster or logo is too narrow for a whole page.
     }
     // The first visit starts on the Play button. Later visits keep their place.
     LaunchedEffect(Unit) { if (type == null && !source.landed) { source.landed = true; if (app.presses == source.presses) repeat(90) { withFrameNanos { }; if (try { page.requestFocus() } catch (_: IllegalStateException) { false }) return@LaunchedEffect } } }
@@ -303,7 +306,7 @@ fun AppModel.openItem(source: SourceModel, item: ItemRow, playNow: Boolean = fal
 private fun Waiting(app: AppModel, source: SourceModel, type: ItemType?, failed: Boolean, page: FocusRequester) {
     val shelf = source.shelf(type ?: ItemType.Live)
     val problem = shelf.problem
-    LaunchedEffect(Unit) { app.backdrop.deep = false; app.picture = null to "Airtime" }
+    LaunchedEffect(Unit) { app.backdrop.deep = false; app.picture = null to pageOf(type) }
     Box(Modifier.fillMaxSize()) {
         when {
             failed && problem != null -> EmptyState(stringResource(R.string.cannot_load), stringResource(problemText(problem)), Modifier.align(Alignment.Center)) { Button(stringResource(R.string.try_again), { source.refresh(type ?: ItemType.Live) }, icon = Pic.ic_refresh_cw, requester = page) }

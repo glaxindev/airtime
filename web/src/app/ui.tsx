@@ -3,7 +3,7 @@ import { Menu } from "@base-ui/react/menu";
 import { Check, Play, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import type { Shown } from "../library/library";
-import { colours, initials, tintOf } from "./art";
+import { colours, initials, pictureOf, tintOf } from "./art";
 import { Store, useStore } from "./state";
 import { t } from "./strings";
 
@@ -22,62 +22,60 @@ export const Buffering = () => <div className="bars" role="status" aria-label="â
 export const Note = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => <div className="note"><h2>{title}</h2>{text && <p className="dim">{text}</p>}{children && <div className="buttons">{children}</div>}</div>;
 
 /** A channel's logo on a quiet tile, or its name on its own two colours when there is no logo. */
-export function ChannelArt({ item, small }: { item: Shown; small?: boolean }) {
+export function ChannelArt({ item, small }: { item: Pick<Shown, "name" | "logo" | "missing">; small?: boolean }) {
   const [shown, setShown] = useState(false);
   const [a, b] = item.missing ? ["#4a4e55", "#2b2e33"] : colours(item.name);
   const size = item.name.length <= 10 ? 1.5 : item.name.length <= 18 ? 1.2 : 1;
   return (
-    <span className={small ? "tile small" : "tile"} style={{ background: shown ? "linear-gradient(#343942,#22252b)" : `linear-gradient(145deg,${a},${b})` }}>
+    <span className={small ? "tile small" : "tile"} style={{ background: shown ? "radial-gradient(circle farthest-side at 50% 50%,#727985,transparent),linear-gradient(#343942,#22252b)" : `linear-gradient(145deg,${a},${b})` }}>
       {!shown && <b style={small ? undefined : { fontSize: `${size}rem` }}>{small ? initials(item.name) : item.name}</b>}
       {item.logo && <img src={item.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onLoad={() => setShown(true)} onError={() => setShown(false)} style={{ opacity: shown ? 1 : 0 }} />}
     </span>
   );
 }
 /** A title's picture, or its own colours when there is none. */
-export function TitleArt({ item }: { item: Shown }) {
+export function TitleArt({ item, tall }: { item: Shown; tall?: boolean }) {
   const [failed, setFailed] = useState(false), [a, b] = colours(item.name);
-  return <span className="tile title" style={{ background: `linear-gradient(145deg,color-mix(in srgb,${a},#0b0d12 42%),color-mix(in srgb,${b},#0b0d12 42%))` }}>{item.logo && !failed && <img src={item.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}</span>;
+  return <span className={tall ? "tile title tall" : "tile title"} style={{ background: `linear-gradient(145deg,color-mix(in srgb,${a},#0b0d12 42%),color-mix(in srgb,${b},#0b0d12 42%))` }}>{item.logo && !failed && <img src={item.logo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}</span>;
 }
 
-// The background: a picture or painted light, its blurred copy, and shade in the picture's own colour.
+// The background: a picture, its blurred copy, and shade in the picture's own colour.
+/** `seed` is a page's name, or the name of a channel or title. It chooses one of the app's own pictures when there is no `url`. */
 interface Scene { url?: string; seed: string }
-export const scene = new Store<Scene>({ seed: "Airtime" });
-export const deep = new Store(true);
+export const scene = new Store<Scene>({ seed: "Sources" });
+export const deep = new Store(false);
 export function setScene(s: Scene) { if (s.url !== scene.value.url || s.seed !== scene.value.seed) scene.set(s); }
 
 export function Backdrop({ off }: { off: boolean }) {
   const want = useStore(scene), isDeep = useStore(deep);
-  const [layers, setLayers] = useState<(Scene & { tint: string; key: number })[]>([]);
+  const [layers, setLayers] = useState<{ url: string; tint: string; narrow: boolean; key: number }[]>([]);
   useEffect(() => {
     let on = true;
-    const b = want.seed === "Airtime" ? "#17338f" : colours(want.seed)[1];
-    const add = (url: string | undefined, tint: string) => on && setLayers((l) => [...l.slice(-1), { ...want, url, tint, key: (l.at(-1)?.key ?? 0) + 1 }]);
-    const plain = `color-mix(in srgb,${b},#05060a 78%)`;
+    const own = pictureOf(want.seed);
+    const add = (url: string, tint: string, narrow = false) => on && setLayers((l) => (l.at(-1)?.url === url ? l : [...l.slice(-1), { url, tint, narrow, key: (l.at(-1)?.key ?? 0) + 1 }]));
     // A picture is shown once it has arrived, so the page never flashes empty.
+    const show = (url: string, then: (i: HTMLImageElement) => void, otherwise?: () => void) => { const i = new Image(); i.referrerPolicy = "no-referrer"; i.onload = () => then(i); i.onerror = () => otherwise?.(); i.src = url; };
+    const showOwn = () => show(own.url, () => add(own.url, own.tint));
     const timer = setTimeout(() => {
-      if (!want.url) return add(undefined, plain);
-      const image = new Image();
-      image.referrerPolicy = "no-referrer";
-      image.onload = () => void tintOf(want.url!).then((tint) => add(want.url, tint ?? plain));
-      image.onerror = () => add(undefined, plain);
-      image.src = want.url;
-    }, 120);
+      if (want.url) show(want.url, (i) => void tintOf(want.url!).then((tint) => add(want.url!, tint ?? own.tint, i.naturalWidth < i.naturalHeight * 1.2)), showOwn); else showOwn();
+    }, layers.length ? 120 : 0);
     return () => { on = false; clearTimeout(timer); };
-  }, [want]);
+  }, [want]); // eslint-disable-line
   return (
     <div className={`scene ${isDeep ? "deep" : ""} ${off ? "off" : ""}`} aria-hidden>
-      {layers.map((l) => {
-        const [a, b] = l.seed === "Airtime" ? ["#3e7bff", "#17338f"] : colours(l.seed);
-        return (
-          <div key={l.key} className="layer" style={{ "--tint": l.tint, "--a": a, "--b": b } as React.CSSProperties}>
-            {l.url ? <><img className="sharp" src={l.url} alt="" referrerPolicy="no-referrer" /><img className="soft" src={l.url} alt="" referrerPolicy="no-referrer" /></> : <div className="painted" />}
-            <div className="shade" />
-          </div>
-        );
-      })}
+      {layers.map((l) => (
+        <div key={l.key} className={l.narrow ? "layer narrow" : "layer"} style={{ "--tint": l.tint } as React.CSSProperties}>
+          <img className="sharp" src={l.url} alt="" referrerPolicy="no-referrer" /><img className="soft" src={l.url} alt="" referrerPolicy="no-referrer" />
+          <div className="shade" />
+        </div>
+      ))}
     </div>
   );
 }
+
+export const Switch = ({ title, text, on, onChange, icon: Icon }: { title: string; text?: string; on: boolean; onChange: (on: boolean) => void; icon?: LucideIcon }) => (
+  <label className="switch">{Icon && <Icon aria-hidden />}<span><b>{title}</b>{text && <span className="small dim">{text}</span>}</span><input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} /></label>
+);
 
 export interface Option { label: string; icon?: LucideIcon; chosen?: boolean; onChoose: () => void }
 /** A menu that opens from a button. `groups` have a heading each. */

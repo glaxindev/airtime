@@ -26,7 +26,7 @@ export interface Item {
 }
 
 export interface Episode { seriesId: string; id: string; season: number; number: number; name: string; ext?: string; url?: string; plot?: string; seconds?: number }
-export interface Details { plot?: string; genre?: string; released?: string; seconds?: number; rating?: number; backdrop?: string }
+export interface Details { plot?: string; genre?: string; released?: string; seconds?: number; rating?: number; backdrop?: string; cast?: string }
 export interface Programme { title: string; description: string; start: number; end: number }
 
 export type AccountStatus = "active" | "expired" | "banned" | "disabled";
@@ -38,6 +38,7 @@ export const limitReached = (a: Account) => !!a.max && a.active !== undefined &&
 export type Problem =
   | "WrongLogin" | "Expired" | "Banned" | "Disabled" | "Refused" | "TooManyRequests" | "NotFound" | "ServerError" | "Unreachable" | "TimedOut" | "NoInternet"
   | "NotThisKind" | "TooLarge" | "Empty"
+  | "WrongPassphrase" | "NotBackup"
   /** The server does not allow web pages, or cannot be reached. A browser does not say which. */
   | "BlockedOrUnreachable"
   /** A secure page may not load this address, because it is not encrypted. */

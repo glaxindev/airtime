@@ -15,8 +15,8 @@ class SetupTest : Remote() {
     @Test fun addLoginByHand() {
         launch()
         expectFocus("Free channels")
-        press(RIGHT); expectFocus("Add source")
-        press(OK); expectFocus("Provider login"); shot("add_source")
+        press(RIGHT); expectFocus("Xtream login"); shot("sources_ways")
+        press(OK); expectFocus("Server address"); press(LEFT); expectFocus("Xtream login"); expect("What Airtime plays"); shot("add_source")
         press(RIGHT)
         fill("Server address", server); fill("Username", "demo"); fill("Password", "wrong"); fill("Name", "Living room")
         expectFocus("Add source"); shot("add_filled")
@@ -36,8 +36,7 @@ class SetupTest : Remote() {
     @Test fun pastedLinkBecomesLogin() {
         launch()
         expectFocus("Free channels")
-        press(RIGHT, OK); expectFocus("Provider login")
-        press(DOWN); expectFocus("Playlist link"); press(RIGHT); expectFocus("Playlist link")
+        press(RIGHT, RIGHT); expectFocus("M3U link"); press(OK); expectFocus("Playlist link")
         press(OK); pause(500); type("$server/get.php?username=demo&password=demo"); expect("This link holds a provider login"); shot("add_found")
         assertTrue(shows("demo"))
     }
@@ -45,9 +44,7 @@ class SetupTest : Remote() {
     @Test fun phoneSetup() {
         launch()
         expectFocus("Free channels")
-        press(RIGHT, OK); expectFocus("Provider login")
-        press(DOWN, DOWN, DOWN); if (focus()?.contains("phone") != true) press(UP)
-        expectFocus("Use your phone"); press(OK); expect("Scan with your phone"); expectFocus("Type on the TV"); expect(":8123"); shot("phone")
+        repeat(4) { press(RIGHT); pause(150) }; expectFocus("Use your phone"); press(OK); expect("Scan with your phone"); expectFocus("Type on the TV"); expect(":8123"); shot("phone")
         val phone = Phone(find(Regex("[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}")))
         assertTrue(phone.send("hello").data.text("name")!!.isNotEmpty())
         expect("Continue on your phone")

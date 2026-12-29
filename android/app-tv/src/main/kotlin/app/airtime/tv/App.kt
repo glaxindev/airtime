@@ -122,7 +122,7 @@ private fun Content(app: AppModel, screen: Screen) {
     val source = app.source
     when (screen) {
         Screen.Sources -> SourcesScreen(app)
-        is Screen.AddSource -> AddSourceScreen(app, screen.edit)
+        is Screen.AddSource -> AddSourceScreen(app, screen.edit, screen.way)
         Screen.Phone -> PhoneScreen(app)
         Screen.Settings -> SettingsScreen(app)
         Screen.Main -> if (source != null) MainScreen(app, source)

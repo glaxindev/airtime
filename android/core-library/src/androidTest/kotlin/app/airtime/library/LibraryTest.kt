@@ -133,6 +133,14 @@ class LibraryTest {
         assertNotNull(dao.byId(id, ItemType.Movie, "500001"))
     }
 
+    @Test fun freeChannelsAreAllLive() = runBlocking {
+        val id = source("small")
+        val list = "#EXTM3U\n#EXTINF:-1,Quay\nhttp://a.example/loop.mp4\n"
+        assertEquals(1, repo.importer.m3u(id, null) { read -> read(list.byteInputStream()) }.getValue(ItemType.Movie).items)
+        val counts = repo.importer.m3u(id, null, liveOnly = true) { read -> read(list.byteInputStream()) }
+        assertEquals(1 to 0, counts.getValue(ItemType.Live).items to counts.getValue(ItemType.Movie).items)
+    }
+
     @Test fun fiftyThousandItems() = runBlocking {
         val id = source("large")
         var firstMs = 0L

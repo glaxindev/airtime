@@ -51,15 +51,16 @@ class Importer(private val db: AirtimeDatabase, private val now: () -> Long = Sy
         }
     }
 
-    /** One playlist fills up to three libraries. [open] is called on a background thread. */
-    suspend fun m3u(sourceId: Long, login: Login?, onProgress: (Int) -> Unit = {}, download: suspend (read: (InputStream) -> Unit) -> Unit): Map<ItemType, ImportCount> {
+    /** One playlist fills up to three libraries. With [liveOnly] everything is a channel, also when its address ends like a film. [open] is called on a background thread. */
+    suspend fun m3u(sourceId: Long, login: Login?, onProgress: (Int) -> Unit = {}, liveOnly: Boolean = false, download: suspend (read: (InputStream) -> Unit) -> Unit): Map<ItemType, ImportCount> {
         val writers = ItemType.entries.associateWith { Writer(sourceId, it) }
         return writing(writers.values.toList(), onProgress) { send ->
             var skipped = 0
             val shows = HashSet<String>()
             val groups = HashSet<Pair<ItemType, String>>()
             download { input ->
-                skipped = readM3u(input.reader()) { e ->
+                skipped = readM3u(input.reader()) { entry ->
+                    val e = if (liveOnly) entry.copy(type = ItemType.Live) else entry
                     val category = e.group ?: ""
                     if (groups.add(e.type to category)) send(Row(e.type, category = Category(category, category.ifEmpty { "Other" })))
                     val url = hideLogin(e.url, login)

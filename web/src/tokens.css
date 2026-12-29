@@ -46,19 +46,3 @@
   --duration-buffering-after: 500ms;
   --duration-preview-after: 1000ms;
 }
-:root[data-theme="light"] {
-  --color-bg: #f6f7f8;
-  --color-surface: #ffffff;
-  --color-raised: #ffffff;
-  --color-text: #14161a;
-  --color-muted: #565c66;
-  --color-brand: #2563ff;
-  --color-on-brand: #ffffff;
-  --color-brand-text: #2563ff;
-  --color-focus: #14161a;
-  --color-focus-gap: #ffffff;
-  --color-live: #ff5a4f;
-  --color-on-live: #0b0c0e;
-  --color-ink: #0c0d10;
-  --color-brand-light: #6f9bff;
-}

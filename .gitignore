@@ -27,6 +27,8 @@ captures/
 # Web
 node_modules/
 dist/
+dist-test/
+!/web/.env.checks
 coverage/
 playwright-report/
 test-results/
@@ -39,3 +41,6 @@ Thumbs.db
 /shared/test-streams/loops/
 /shared/test-streams/bundle/clips/
 /android/decoder-ffmpeg/out/
+
+# The TV app beside the website, made by "npm run apk"
+/web/public/airtime-tv.*

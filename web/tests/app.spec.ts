@@ -1,84 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { stats, focused, plays, loads, open, live, video, still, STILL, prepare } from "./helpers";
 
-const server = "http://localhost:8090";
-const stats = async () => (await fetch(`${server}/stats`)).json() as Promise<{ open: number; mostAtOnce: number; total: number; log: string[] }>;
-const focused = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "");
-const plays = (page: Page) => expect.poll(async () => {
-  const at = () => page.locator("video").evaluate((v: HTMLVideoElement) => (v.videoWidth ? v.currentTime : -1), undefined, { timeout: 2000 }).catch(() => -1);
-  const before = await at();
-  await page.waitForTimeout(600);
-  return before >= 0 && (await at()) > before + 0.25;
-}, { timeout: 15_000 }).toBe(true);
-/** How often the video started from nothing. */
-const loads = (page: Page) => page.evaluate(() => (window as unknown as { loads: number }).loads);
-const errors: string[] = [];
-
-/** Adds a source by keyboard and opens it. */
-async function open(page: Page, user = "demo") {
-  await page.goto("/#/add");
-  await page.getByLabel("Server address").fill(server);
-  await page.keyboard.press("Tab"); await page.keyboard.type(user);
-  await page.keyboard.press("Tab"); await page.keyboard.type("demo");
-  await page.getByLabel(/^Name/).fill("Harbor TV");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Harbor TV is ready" })).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 15_000 });
-}
-const live = async (page: Page) => { await page.getByRole("link", { name: "Live" }).click(); await expect(page.getByRole("button", { name: /^HO|Harbor One/ }).first()).toBeVisible(); };
-const video = (page: Page) => page.locator("video").evaluate((v: HTMLVideoElement) => ({ muted: v.muted, full: !!v.closest(".player") }));
-
-test.beforeEach(async ({ page }) => {
-  await expect.poll(async () => (await stats()).open).toBe(0);
-  await fetch(`${server}/control?reset=1&fail=0`);
-  await page.addInitScript(() => localStorage.setItem("airtime.freeAdded", "true"));
-  await page.addInitScript(() => { const w = window as unknown as { loads: number }; w.loads = 0; window.addEventListener("loadstart", () => { w.loads++; }, true); });
-  errors.length = 0;
-  page.on("pageerror", (e) => errors.push(e.message));
-});
-test.afterEach(() => { expect(errors).toEqual([]); });
-
-test("the free channels card is there at first, and stays away once removed", async ({ page }) => {
-  await page.route("https://raw.githubusercontent.com/**", (r) => r.fulfill({ body: "#EXTM3U\n#EXTINF:-1,Quay\nhttps://a.example/1.m3u8\n", headers: { "access-control-allow-origin": "*" } }));
-  await page.addInitScript(() => { if (!sessionStorage.seen) { sessionStorage.seen = "1"; localStorage.removeItem("airtime.freeAdded"); } });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Free channels" })).toBeVisible();
-  await expect(page.getByText("Free-TV project")).toBeVisible();
-  await page.getByRole("button", { name: "Options for Free channels" }).click();
-  await page.getByRole("menuitem", { name: "Remove" }).click();
-  await expect(page.getByRole("button", { name: "Keep it" })).toBeFocused();
-  await page.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Free channels" })).toBeHidden();
-  await page.evaluate(() => localStorage.setItem("airtime.freeAdded", "true"));
-  await page.reload();
-  await expect(page.getByRole("link", { name: /Add source/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Free channels" })).toBeHidden();
-});
-
-test("a pasted playlist link becomes a login, and a wrong password is explained", async ({ page }) => {
-  await page.goto("/#/add");
-  await page.getByRole("tab", { name: "Playlist link" }).click();
-  await page.getByLabel("Playlist link").last().fill(`${server}/get.php?username=demo&password=nope&type=m3u_plus`);
-  await expect(page.getByLabel("Username")).toHaveValue("demo");
-  await expect(page.getByText(/filled in as one/)).toBeVisible();
-  await expect(page.getByText(/not a secure vault/)).toBeVisible();
-  await page.getByRole("button", { name: "Add source", exact: true }).click();
-  await expect(page.getByText("The username or password is not right.")).toBeVisible();
-  expect(page.url()).not.toContain("nope");
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("nope");
-});
-
-test("a playlist file is read, and an empty one is not kept", async ({ page }) => {
-  await page.goto("/#/add");
-  await page.getByRole("tab", { name: "Playlist file" }).click();
-  const file = page.locator("input[type=file]");
-  await file.setInputFiles({ name: "none.m3u", mimeType: "audio/x-mpegurl", buffer: Buffer.from("#EXTM3U\n") });
-  await expect(page.getByText("The list has no channels in it.")).toBeVisible();
-  await file.setInputFiles({ name: "mine.m3u", mimeType: "audio/x-mpegurl", buffer: Buffer.from(`#EXTM3U\n#EXTINF:-1,Quay\n${server}/live/northlight/index.m3u8\n`) });
-  await expect(page.getByRole("heading", { name: "mine is ready" })).toBeVisible();
-  await page.goto("/#/");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1);
-});
+prepare();
 
 test("the preview grows into the player and back on one connection", async ({ page }) => {
   await open(page);
@@ -143,17 +66,6 @@ test("raw streams: never two connections, also on fast channel changes", async (
   expect(seen.mostAtOnce, seen.log.join(", ")).toBe(1);
 });
 
-test("arrow keys reach everything on Home", async ({ page }) => {
-  await open(page);
-  await expect(page.getByRole("region", { name: "Recently added" })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Play", exact: true }).focus();
-  await page.keyboard.press("ArrowRight"); expect(await focused(page)).toBe("Favourite");
-  await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
-  await expect.poll(() => page.evaluate(() => document.activeElement?.closest("section")?.getAttribute("aria-label"))).toBe("Recently added");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
-  expect(await page.evaluate(() => !!document.activeElement?.closest("header"))).toBe(true);
-});
-
 test("favourites, resume and search", async ({ page }) => {
   await open(page);
   await live(page);
@@ -166,15 +78,20 @@ test("favourites, resume and search", async ({ page }) => {
   await expect(page.getByText("Nothing found for “zzzz”")).toBeVisible();
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("region", { name: "Favourite channels" })).toBeVisible();
-  await page.getByRole("button", { name: "Salt Harbor" }).last().click();
+  await page.getByRole("region", { name: "Recently added" }).getByRole("link", { name: "Salt Harbor" }).click();
+  await expect(page.getByRole("heading", { name: "Salt Harbor" })).toBeVisible();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
   await plays(page);
   await page.getByRole("slider", { name: "Position" }).press("ArrowRight");
   await page.waitForTimeout(2500);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "From the start" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("region", { name: "Continue watching" })).toBeVisible();
   await page.getByRole("region", { name: "Continue watching" }).getByRole("button", { name: "Salt Harbor" }).click();
   await plays(page);
-  expect(await page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(2);
+  expect(await page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(10);
 });
 
 test("says when another device is using the account", async ({ page }) => {
@@ -185,14 +102,34 @@ test("says when another device is using the account", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
-test("light theme and a small phone", async ({ page }) => {
+test("a series goes on with the next episode", async ({ page }) => {
+  await open(page);
+  await page.getByRole("link", { name: "Series", exact: true }).click();
+  await page.getByRole("region", { name: "Recently added" }).getByRole("link", { name: "Copper Street" }).click();
+  const list = page.getByRole("region", { name: "Episodes" });
+  await expect(list.locator(".channel").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Play S1 E1|season 1/i }).first()).toBeVisible();
+  await list.getByRole("button", { name: /^Mark .* as watched/ }).first().click();
+  await expect(list.getByRole("button", { name: /not watched/ })).toHaveCount(1);
+  await expect(list.locator("[data-next]")).toContainText("2");
+  await list.locator(".channel").first().click();
+  await plays(page);
+  await page.getByRole("button", { name: /Next/ }).first().click();
+  await plays(page);
+  await page.keyboard.press("Escape");
+  await expect(list).toBeVisible();
+});
+
+test("dark only, and a small phone", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page);
-  await page.getByRole("button", { name: "Use the light theme" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+  await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0);
+  const tabs = await page.getByRole("navigation", { name: "Pages" }).boundingBox();
+  expect(tabs!.y).toBeGreaterThan(600);
   await live(page);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(await still(page)).toEqual(STILL);
   await page.getByRole("list").getByRole("button", { name: /Harbor One/ }).first().click();
   await plays(page);
   expect(await video(page)).toEqual({ muted: false, full: true });

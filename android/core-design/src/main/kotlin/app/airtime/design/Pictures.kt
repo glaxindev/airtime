@@ -42,21 +42,10 @@ object Pictures {
         return Scene(key, base.shown(), small.shown(), glass.shown())
     }
 
-    /** For a channel or title without a picture: two soft lights in colours of its own. */
-    fun painted(seed: String): Bitmap {
-        val (a, b) = if (seed == "Airtime") Color(0xFF3E7BFF) to Color(0xFF17338F) else colours(seed)
-        val out = Bitmap.createBitmap(W / 2, H / 2, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val w = out.width.toFloat()
-        val h = out.height.toFloat()
-        c.drawColor(ColorUtils.blendARGB(b.toArgb(), 0xFF05060A.toInt(), .74f))
-        fun light(x: Float, y: Float, r: Float, color: Int, alpha: Int) = c.drawRect(0f, 0f, w, h, Paint().apply {
-            shader = RadialGradient(x * w, y * h, r * w, ColorUtils.setAlphaComponent(color, alpha), ColorUtils.setAlphaComponent(color, 0), Shader.TileMode.CLAMP)
-        })
-        light(.78f, .16f, .62f, a.toArgb(), 150)
-        light(.34f, .84f, .52f, b.toArgb(), 170)
-        return out
-    }
+    /** The app's own pictures. Each page has one, and a channel or title without a picture always gets the same one. The website has the same list. */
+    private val PAGES = mapOf("Home" to R.drawable.art_summit, "Movies" to R.drawable.art_harbor, "Series" to R.drawable.art_city, "Search" to R.drawable.art_dunes, "Sources" to R.drawable.art_ferry, "Settings" to R.drawable.art_ferry)
+    private val OTHERS = intArrayOf(R.drawable.art_harbor, R.drawable.art_city, R.drawable.art_dunes, R.drawable.art_ferry, R.drawable.art_orchard)
+    fun own(seed: String): Int = PAGES[seed] ?: OTHERS[(seed.hashCode() * 31 ushr 4) % OTHERS.size]
 
     private val PAIRS = listOf(
         0xFFFF7A59 to 0xFFB3263F, 0xFFFFB53D to 0xFFD9582B, 0xFF2FD0A0 to 0xFF0C5A6B, 0xFFF2A65A to 0xFFB5475C, 0xFF9FBF5A to 0xFF3F6B3A,

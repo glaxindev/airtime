@@ -62,7 +62,7 @@ fun SourcesScreen(app: AppModel) {
     val choices by app.choices.collectAsStateWithLifecycle()
     val memory = LocalFocusMemory.current
     val top = LocalTop.current
-    LaunchedEffect(top) { if (top) { app.backdrop.deep = false; app.picture = null to "Airtime" } }
+    LaunchedEffect(top) { if (top) { app.backdrop.deep = false; app.picture = null to "Sources" } }
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 23.dp), Arrangement.SpaceBetween) {
             Image(painterResource(Pic.airtime_mark), stringResource(DesignR.string.airtime), Modifier.size(39.5.dp, 36.dp))
@@ -74,13 +74,16 @@ fun SourcesScreen(app: AppModel) {
             val list = sources ?: return@Column
             // Focus starts on the source that was used last.
             val start = list.indexOfFirst { it.id == choices?.lastSource }.coerceAtLeast(0)
+            val ways = remember { app.ways() }
             val row = rememberLazyListState(maxOf(0, start - 1))
             LaunchedEffect(start) { if (!top) row.scrollToItem(maxOf(0, start - 1)) }
             LazyRow(state = row, modifier = Modifier.padding(top = 26.dp).fillMaxWidth().focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Right) cancelFocusChange() } }.focusGroup(), contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(list, key = { _, s -> s.id }) { i, source ->
                     SourceCard(source, Modifier.animateItem(), if (i == start) memory.first else remember { FocusRequester() }, onHold = { app.sourceMenu(source) }) { app.launchSource(source.id) }
                 }
-                item(key = "add") { AddCard(if (list.isEmpty()) memory.first else remember { FocusRequester() }) { app.open(Screen.AddSource()) } }
+                itemsIndexed(ways, key = { _, w -> w.name }) { i, w ->
+                    AddCard(w, if (list.isEmpty() && i == 0) memory.first else remember { FocusRequester() }) { app.open(if (w == Way.Phone) Screen.Phone else Screen.AddSource(way = w)) }
+                }
             }
         }
         Item(
@@ -128,11 +131,11 @@ private fun SourceCard(source: SourceRow, modifier: Modifier, requester: FocusRe
 private fun LaunchLabel() = Pill(stringResource(R.string.launch), Pic.ic_play)
 
 @Composable
-private fun AddCard(requester: FocusRequester, onClick: () -> Unit) = SourceTile(onClick, requester = requester, width = 176.dp) {
-    Icon(Pic.ic_plus, size = 26.dp)
+private fun AddCard(way: Way, requester: FocusRequester, onClick: () -> Unit) = SourceTile(onClick, requester = requester, width = 201.dp) {
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Icon(way.icon, size = 26.dp); Icon(Pic.ic_plus, size = 16.dp) }
     Spacer(Modifier.weight(1f))
-    Text(stringResource(R.string.add_source), style = Type.row)
-    Text(stringResource(R.string.add_source_text), Modifier.padding(top = 3.dp), Type.caption, dim = true)
+    Text(stringResource(way.title), style = Type.row)
+    Text(stringResource(way.text), Modifier.padding(top = 3.dp), Type.caption, dim = true, maxLines = 3)
 }
 
 /** What can be done with a source, behind hold OK. */

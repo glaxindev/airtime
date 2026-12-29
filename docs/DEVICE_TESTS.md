@@ -1,8 +1,13 @@
 # Device tests
 
-Everything here needs a real device. It has only been run on Google TV emulators with Android 14 and 16 so far.
+Everything here needs a real device. It has only been run on emulators with Android 7, 14 and 16 so far.
 
-App file: `android/app-tv/build/outputs/apk/release/app-tv-release.apk`. It contains the ten format clips, so most tests need no network.
+| File | For |
+| --- | --- |
+| `android/app-tv/build/outputs/apk/release/app-tv-release.apk` | Parts 1, 2, 7 and 8. The app as people get it |
+| `android/app-tv/build/outputs/apk/debug/app-tv-debug.apk` | Parts 3 to 6. It also holds the test screens and ten format clips. It is slower, so do not judge speed with it |
+
+Uninstall one before installing the other. This deletes your sources, so save a backup first.
 
 ## 1. Install
 
@@ -17,7 +22,7 @@ Newer versions ask you to pair first: `adb pair ADDRESS:PORT`, with the code sho
 
 ## 2. The app itself (most useful now)
 
-Install the app, then go through this with the TV's own remote. Note anything that feels slow, small or lost.
+Install the release file, then go through this with the TV's own remote. Note anything that feels slow, small or lost.
 
 1. Open Airtime. Is it on screen within two seconds?
 2. Open **Free channels**. Move through Home in all directions. Is it always clear what is chosen? Is the movement smooth?
@@ -30,7 +35,7 @@ Install the app, then go through this with the TV's own remote. Note anything th
 9. **Settings, Backup**: save a backup to your phone and restore it.
 10. If you can: sit three metres away. Is every text readable? Does a soundbar still get Dolby sound?
 
-## 3. Diagnostics
+## 3. Diagnostics (debug file)
 
 The test screens are under **Settings, About, Device check**.
 
@@ -78,6 +83,29 @@ The first two buttons need the test server from step 5. "Free channels" needs on
 3. Open Search, type `harbor`, press Back to close the keyboard, then press Down. Write down the "results in" time.
 4. Open a result. It should play.
 5. Choose "Free channels" and open a few. Some public channels are offline or limited to one country.
+
+## 7. Things no emulator can show
+
+1. **Your own provider.** Add it as Xtream login, and once as M3U link. Do the numbers of channels, movies and series look right? Do a channel, a movie and an episode play?
+2. **Long playback.** Leave a channel on for two hours. Note stalls, and whether sound and picture stay together.
+3. **TalkBack.** Turn it on under Settings, Accessibility. Go from Sources to a playing channel with your eyes closed.
+4. **Another player.** With VLC installed, hold OK while a film plays and choose Open in another player.
+5. **Android 17 only.** Open Use your phone. The TV asks about devices on your network. Choose "Don't allow" once: Airtime should explain it and offer to ask again.
+6. **Update.** Install a newer version over the old one. Sources and favourites must stay.
+
+## 8. Comparison with other players
+
+The brief asks for this. Install three players you know on the same device, with the same source, from Google Play. Measure each one three times with a phone's stopwatch and write down the middle value. Restart the TV before each player.
+
+| | Airtime | Player A | Player B | Player C |
+| --- | --- | --- | --- | --- |
+| Opening, until a list can be used | | | | |
+| Loading the source, until channels show | | | | |
+| Changing the channel, until a picture | | | | |
+| Memory while playing (`adb shell dumpsys meminfo PACKAGE`, TOTAL PSS) | | | | |
+| Presses from opening to your favourite channel playing | | | | |
+
+Where Airtime is slower or needs more presses, that is the next thing to fix.
 
 ## Please send back
 

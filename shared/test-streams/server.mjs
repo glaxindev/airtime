@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { dirname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ACCOUNTS, handleXtream } from "./xtream.mjs";
+import { ACCOUNTS, handleXtream, lapsed, moments } from "./xtream.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] ?? 8090);
@@ -18,7 +18,7 @@ const stats = { open: 0, mostAtOnce: 0, total: 0, log: [] };
 const playing = new Set();
 let failNext = 0; // set by /control?fail=N to test retries
 
-const hlsDir = join(here, "loops", "hls");
+const hlsDir = join(here, "loops", `hls-${port}`); // One for each running server
 rmSync(hlsDir, { recursive: true, force: true });
 mkdirSync(hlsDir, { recursive: true });
 const loop = (file, out) => spawn("ffmpeg", ["-hide_banner", "-loglevel", "error", "-nostdin", "-re", "-stream_loop", "-1", "-i", join(here, "loops", file), "-c", "copy", ...out], { stdio: ["ignore", "pipe", "inherit"], cwd: hlsDir });
@@ -63,6 +63,7 @@ const server = createServer((req, res) => {
     const account = ACCOUNTS[decodeURIComponent(user)];
     if (!account || decodeURIComponent(pass) !== (account.password ?? "demo")) return void res.writeHead(403).end();
     if (account.active && account.active >= (account.max ?? 1)) return void res.writeHead(403).end(); // Every stream is taken.
+    if (account.lapsing) { if (!lapsed(user)) moments[user] = Date.now(); return void res.writeHead(403).end(); }
     if (kind !== "live") return sendFile(req, res, join(here, "bundle", "clips"), ext === "mkv" ? "subtitles.mkv" : "av1-aac.mp4");
     if (ext === "m3u8") return void res.writeHead(302, { Location: "/live/northlight/index.m3u8" }).end();
     url.pathname = `/live/${Object.keys(CHANNELS)[Number(id) % 3]}.ts`;

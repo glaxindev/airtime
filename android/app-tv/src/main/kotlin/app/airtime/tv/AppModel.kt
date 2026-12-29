@@ -24,6 +24,7 @@ import app.airtime.model.ItemType
 import app.airtime.model.Login
 import app.airtime.model.SourceKind
 import app.airtime.player.PlayerEngine
+import app.airtime.tv.screens.Way
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -35,7 +36,7 @@ import java.io.File
 
 sealed interface Screen {
     data object Sources : Screen
-    data class AddSource(val edit: SourceRow? = null) : Screen
+    data class AddSource(val edit: SourceRow? = null, val way: Way? = null) : Screen
     data object Phone : Screen
     data object Main : Screen
     data class Browse(val type: ItemType, val group: Group) : Screen
@@ -56,7 +57,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val settings = Settings(app)
     val db = AirtimeDatabase.open(app)
     val repo = LibraryRepository(db, files = File(app.filesDir, "playlists"))
-    val backups = BackupStore(repo, settings)
+    val backups = BackupStore(repo, settings, BuildConfig.INCLUDE_FREE_CHANNELS)
     val backdrop = BackdropState()
     private var made: PlayerEngine? = null
     /** Made when something first plays, so opening the app stays quick. */
@@ -76,7 +77,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** The row the player has open, so a preview can grow into the player without a new connection. */
     var playingId: Long? = null
     /** The picture the screen asks for: an address, and a name whose colours are used without one. */
-    var picture by mutableStateOf<Pair<String?, String>>(null to "Airtime")
+    var picture by mutableStateOf<Pair<String?, String>>(null to "Sources")
 
     init {
         viewModelScope.launch {
@@ -130,7 +131,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         stack.removeAll { it.screen != Screen.Sources }
         source?.close()
         source = null
-        picture = null to "Airtime"
+        picture = null to "Sources"
     }
 
     fun play(next: Watch) {

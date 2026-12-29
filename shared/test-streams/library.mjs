@@ -25,7 +25,7 @@ function demo() {
   const liveGroups = ["News", "Sport", "Kids", "Entertainment", "Music", "Nature"].map((name, i) => ({ id: String(i + 1), name }));
   const genres = ["Mystery", "Adventure", "Drama", "Family", "Thriller"].map((name, i) => ({ id: String(1001 + i), name }));
   const shows = ["Comedy", "Thriller", "Science Fiction", "Adventure"].map((name, i) => ({ id: String(2001 + i), name }));
-  const title = (groups, base) => ([name, art, genre, seconds, plot], i) => ({ id: base + i, name, art, genre, seconds, plot, year: 2025 - (i % 4), category: groups.find((g) => g.name === genre).id, rating: 8.4 - i * 0.2, ext: "mp4", seasons: 1 + (i % 3), added: 1766000000 - i * 90000 });
+  const title = (groups, base) => ([name, art, genre, seconds, plot], i) => ({ id: base + i, name, art, genre, seconds, plot, year: 2025 - (i % 4), category: groups.find((g) => g.name === genre).id, rating: 8.4 - i * 0.2, ext: name === "The Quiet Summit" ? "mkv" : "mp4", seasons: 1 + (i % 3), added: 1766000000 - i * 90000 });
   const live = DEMO_CHANNELS.flatMap(([name, group], i) => [{ id: 10001 + i, number: i + 1, name, category: String(group), epg: `demo${i}` }]);
   return { liveGroups, movieGroups: genres, seriesGroups: shows, live, movies: DEMO_TITLES.movies.map(title(genres, 500001)), series: DEMO_TITLES.series.map(title(shows, 900001)) };
 }

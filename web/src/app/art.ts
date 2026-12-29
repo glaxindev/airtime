@@ -11,6 +11,18 @@ export function initials(name: string) {
   return words.length > 1 ? (words[0]![0]! + words[1]![0]!).toUpperCase() : (words[0]?.slice(0, 2) ?? "?");
 }
 
+/** The app's own pictures. Each page has one, and a channel or title without a picture always gets the same one. The TV app has the same list. */
+const FILES = import.meta.glob<string>("../art/*.webp", { eager: true, query: "?url", import: "default" });
+const ART = { summit: "4 26 30", harbor: "9 14 42", city: "28 11 42", dunes: "44 28 20", ferry: "5 20 28", orchard: "46 26 6" };
+const PAGES: Record<string, keyof typeof ART> = { Home: "summit", Movies: "harbor", Series: "city", Search: "dunes", Sources: "ferry", Settings: "ferry", Install: "harbor" };
+const OTHERS = ["harbor", "city", "dunes", "ferry", "orchard"] as const;
+export function pictureOf(seed: string): { url: string; tint: string } {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (Math.imul(h, 31) + seed.charCodeAt(i)) | 0;
+  const name = PAGES[seed] ?? OTHERS[(Math.imul(h, 31) >>> 4) % OTHERS.length]!;
+  return { url: FILES[`../art/${name}.webp`]!, tint: `rgb(${ART[name]})` };
+}
+
 const tints = new Map<string, string>();
 /** A dark shade of the picture's own colour, for the text side of the page. Undefined when the server does not let pages read its pictures. */
 export async function tintOf(url: string): Promise<string | undefined> {

@@ -40,6 +40,7 @@ abstract class Remote {
     @After fun close() { scenario?.close() }
 
     fun launch(sample: String? = null) {
+        test.setInTouchMode(false) // A phone emulator starts in touch mode, where nothing has focus.
         scenario = ActivityScenario.launch(Intent(context, MainActivity::class.java).apply { sample?.let { putExtra("sample", it) } })
     }
 

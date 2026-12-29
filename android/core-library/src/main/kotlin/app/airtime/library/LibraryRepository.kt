@@ -125,7 +125,7 @@ class LibraryRepository(val db: AirtimeDatabase, private val http: Http = Http()
                 importer.xtream(sourceId, type, client(source), onProgress)
             } else {
                 val link = open(source).text("link")!!
-                importer.m3u(sourceId, parseAddress(link)?.login, onProgress) { read ->
+                importer.m3u(sourceId, parseAddress(link)?.login, onProgress, source.kind == SourceKind.Free) { read ->
                     if (link.startsWith("file:")) withContext(Dispatchers.IO) { read(unzipped(File(files, link.drop(5)).inputStream())) } else http.get(link, read)
                 }.getValue(type)
             }

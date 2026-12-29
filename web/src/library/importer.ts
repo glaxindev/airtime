@@ -48,11 +48,12 @@ export class Importer {
     }
   }
 
-  /** One playlist fills three libraries. */
-  async m3u(sourceId: number, login: Login | undefined, download: (read: (text: string) => void | Promise<void>) => Promise<void>, onProgress: OnProgress = () => {}): Promise<Record<ItemType, ImportCount>> {
+  /** One playlist fills three libraries. With [liveOnly] everything is a channel, also when its address ends like a film. */
+  async m3u(sourceId: number, login: Login | undefined, download: (read: (text: string) => void | Promise<void>) => Promise<void>, onProgress: OnProgress = () => {}, liveOnly = false): Promise<Record<ItemType, ImportCount>> {
     return this.fill(sourceId, ITEM_TYPES, onProgress, async (writers, flush) => {
       const shows = new Set<string>();
       const reader = new M3uReader((e) => {
+        if (liveOnly) e = { ...e, type: "live" };
         const w = writers[e.type];
         const categoryId = e.group ?? "";
         w.category({ id: categoryId, name: categoryId || "Other", adult: isAdult(categoryId) });
@@ -92,6 +93,7 @@ export class Importer {
       for (const w of all) await w.flush(true);
       report();
       const old: LibraryRow[] = [];
+      if (types.includes("live" as T)) await this.markNew(sourceId, writers["live" as T].libraryId);
       // The swap. Readers see either the old library or the new one, never a mix.
       await db.transaction("rw", db.libraries, async () => {
         for (const [i, type] of types.entries()) {
@@ -108,6 +110,19 @@ export class Importer {
       for (const w of all) await this.remove(w.libraryId);
       throw e;
     }
+  }
+
+  /** Channels that were not there before, by id and by name, wait in the New list when the user wants that. */
+  private async markNew(sourceId: number, now: number) {
+    const { db } = this;
+    if (!(await db.sources.get(sourceId))?.holdNew) return;
+    const before = await db.libraries.where({ sourceId, type: "live" }).filter((l) => !!l.ready && l.id !== now).first();
+    if (!before) return;
+    const read = (index: string, id: number) => db.items.where(`[libraryId+${index}]`).between([id, ""], [id, HIGHEST]).keys() as unknown as Promise<[number, string][]>;
+    const ids = new Set((await read("id", before.id)).map(([, x]) => x)), names = new Set((await read("cleanName", before.id)).map(([, x]) => x));
+    const fresh = (await read("id", now)).map(([, x]) => x).filter((x) => !ids.has(x));
+    const rows = await db.items.where("[libraryId+id]").anyOf(fresh.map((x) => [now, x])).toArray();
+    await db.newItems.bulkPut(rows.filter((r) => !names.has(r.cleanName)).map((r) => ({ sourceId, type: "live" as const, providerId: r.id })));
   }
 
   async remove(libraryId: number) {

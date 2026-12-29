@@ -2,7 +2,7 @@ import { SourceError, type Episode } from "../core/models";
 import { library } from "../library/client";
 import type { Group, Shown } from "../library/library";
 import { EMPTY, kindOf, PlayerEngine, type PlaybackInfo } from "../player/engine";
-import { changed, go, route, Store, volume } from "./state";
+import { back, changed, go, route, Store, volume } from "./state";
 
 export interface Playing { sourceId: number; item: Shown; episode?: Episode; next?: Episode; group?: Group; place: number; preview: boolean; needsHeaders?: boolean; empty?: boolean }
 
@@ -29,7 +29,7 @@ async function onInfo(i: PlaybackInfo) {
     const url = links[i.link];
     if (links.length > 1 && url) void library.remember(p.sourceId, { lastFormat: url.endsWith(".ts") ? "ts" : "m3u8" });
   }
-  if (i.phase === "ended") { await save(true); if (p.next && p === playing.value) void playNext(); }
+  if (i.phase === "ended") { await save(true); if (p !== playing.value) return; if (p.next) void playNext(); else if (p.item.type !== "live") back(); }
   if (i.phase === "failed" && !checked && i.failure?.online !== false) {
     // Our own stream has ended, so any stream still counted belongs to another device.
     checked = true;
@@ -69,7 +69,7 @@ export function preview(sourceId: number, item: Shown, group: Group, place: numb
 }
 
 /** Opens the player. A channel that is already in the preview goes on without a new connection. */
-export async function watch(sourceId: number, item: Shown, list?: { group: Group; place: number }, episodeId?: string) {
+export async function watch(sourceId: number, item: Shown, list?: { group: Group; place: number }, episodeId?: string, fresh = false) {
   const place = list?.place ?? -1, now = playing.value;
   if (now && same(now, sourceId, item) && item.type === "live" && running()) {
     playing.set({ ...now, preview: false, group: list?.group ?? now.group, place: list ? place : now.place });
@@ -86,7 +86,7 @@ export async function watch(sourceId: number, item: Shown, list?: { group: Group
   if (mine !== call) return;
   const p: Playing = { sourceId, item, episode: s?.episode, next: s?.next, place, preview: false };
   if (item.type === "series" && !s?.episode) return playing.set({ ...p, empty: true });
-  return start(p, s?.seconds ?? 0);
+  return start(p, fresh ? 0 : s?.seconds ?? 0);
 }
 
 export async function playNext() {

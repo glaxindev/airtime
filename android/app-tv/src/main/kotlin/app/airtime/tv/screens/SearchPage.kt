@@ -52,7 +52,7 @@ fun SearchPage(app: AppModel, source: SourceModel, page: FocusRequester) {
     var found by remember { mutableStateOf<List<ItemRow>?>(null) }
     val query = source.query
     val top = LocalTop.current
-    LaunchedEffect(top) { if (top) { app.backdrop.deep = true; if (found.isNullOrEmpty()) app.picture = null to "Airtime" } }
+    LaunchedEffect(top) { if (top) { app.backdrop.deep = true; if (found.isNullOrEmpty()) app.picture = null to "Search" } }
     // Search covers everything, so the lists that were never opened are loaded now.
     LaunchedEffect(Unit) { delay(500); source.need(ItemType.Movie); source.need(ItemType.Series) }
     val stamps = ItemType.entries.sumOf { source.shelf(it).stamp }

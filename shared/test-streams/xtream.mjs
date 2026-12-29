@@ -11,10 +11,14 @@ export const ACCOUNTS = {
   strict: { strict: true },     // 429 when more than two requests run at once, and for the first one
   nofull: { noFull: true },     // full lists fail, lists by category work
   forbidden: { http: 403 }, broken: { html: true },
+  lapsing: { demo: true, lapsing: true }, // works, then expires for 40 seconds as soon as something plays
+  growing: { demo: true, growing: true }, // two channels are new after the first load, for two minutes
   "ana+test@exämple": { password: "p&ss/wörd?#%" },
 };
 const DEMO_NOW = [["Morning Café", "Tide Tables"], ["The Midday Report", "World in Ten"], ["Ice Road Kitchen", "Aurora Watch"], ["Pip and the Paper Boat", "Moon Bakery"], ["Small Plots", "Rain Barrel"], ["Slow Sunday Session", "Night Shift"], ["Cliff Diving Final", "Track Day"], ["Headlines at Noon", "Weather Room"], ["The Rose Doctor", "Potting Shed"], ["One Pan, Five Ways", "Spice Route"]];
 const running = {};
+/** When the account last started something, or first asked for its channels. */
+export const moments = {};
 let strictFirst = true;
 
 const user = (name, a, req) => {
@@ -27,7 +31,14 @@ const user = (name, a, req) => {
 };
 const live = (c) => ({ num: c.number, name: c.name, stream_type: "live", stream_id: c.id, stream_icon: "", epg_channel_id: c.epg, added: "1735689600", is_adult: c.category === "900" ? "1" : "0", category_id: c.category, custom_sid: "", tv_archive: 0, direct_source: "", tv_archive_duration: 0 });
 const movie = (m, i, base) => ({ num: i + 1, name: m.name, stream_type: "movie", stream_id: m.id, stream_icon: m.art ? `${base}/art/${m.art}.jpg` : "", rating: String(m.rating), rating_5based: m.rating / 2, added: String(m.added), category_id: m.category, container_extension: m.ext, custom_sid: "", direct_source: "" });
-const show = (s, i, base) => ({ num: i + 1, name: s.name, series_id: s.id, cover: s.art ? `${base}/art/${s.art}.jpg` : "", plot: s.plot ?? "An invented story for testing.", cast: "", director: "", genre: "Drama", releaseDate: "", last_modified: String(s.added), rating: String(s.rating), rating_5based: s.rating / 2, backdrop_path: [], youtube_trailer: "", episode_run_time: "45", category_id: s.category });
+const CAST = "Mara Ellison, Tomas Varga, Ines Calloway"; // Invented
+const show = (s, i, base) => ({ num: i + 1, name: s.name, series_id: s.id, cover: s.art ? `${base}/art/${s.art}.jpg` : "", plot: s.plot ?? "An invented story for testing.", cast: s.art ? CAST : "", director: "", genre: "Drama", releaseDate: "", last_modified: String(s.added), rating: String(s.rating), rating_5based: s.rating / 2, backdrop_path: [], youtube_trailer: "", episode_run_time: "45", category_id: s.category });
+
+function grown(name, list) {
+  const first = Date.now() - (moments[name] ?? 0) > 120_000;
+  if (first) moments[name] = Date.now();
+  return first ? list.slice(0, -2) : list;
+}
 
 /** Sends a large list in pieces, the way real panels do. */
 function sendList(res, list, map, base) {
@@ -64,6 +75,13 @@ export function handleXtream(req, res, url) {
   const name = q.get("username") ?? "";
   const a = ACCOUNTS[name];
   if (!a || q.get("password") !== (a.password ?? "demo")) return json({ user_info: { auth: 0 } });
+  if (a.lapsing) return lapsed(name) ? json(user(name, { ...a, status: "Expired", exp: -60 }, req)) : handleAs(name, a, req, res, url, json);
+  handleAs(name, a, req, res, url, json);
+}
+export const lapsed = (name) => Date.now() - (moments[name] ?? 0) < 40_000;
+
+function handleAs(name, a, req, res, url, json) {
+  const q = url.searchParams;
   if (a.http) return json("", a.http);
   if (a.html) return void res.setHeader("Content-Type", "text/html").end("<html><body>Welcome</body></html>");
   if (a.redirect && !q.has("moved")) return void res.writeHead(302, { Location: `${url.pathname}?${q}&moved=1` }).end();
@@ -74,7 +92,7 @@ export function handleXtream(req, res, url) {
   }
   const base = `http://${req.headers.host}`;
   const answer = () => {
-    const lib = library(name === "large" || name === "demo" ? name : "small");
+    const lib = library(a.demo ? "demo" : name === "large" || name === "demo" ? name : "small");
     const category = q.get("category_id");
     const byCategory = (list) => (category ? list.filter((x) => x.category === category) : list);
     const groups = (list) => json(list.map((g) => ({ category_id: g.id, category_name: g.name, parent_id: 0 })));
@@ -92,12 +110,12 @@ export function handleXtream(req, res, url) {
       case "get_live_categories": return a.messy ? json(`[{"category_id":1,"category_name":"News"},{"category_id":"2","category_name":null},{"category_name":"No id"},{"category_id":"3","category_name":"XXX"}]`) : groups(lib.liveGroups);
       case "get_vod_categories": return a.messy ? json("{}") : groups(lib.movieGroups);
       case "get_series_categories": return a.messy ? json("null") : groups(lib.seriesGroups);
-      case "get_live_streams": return a.messy ? json(MESSY_LIVE) : full ? json("", 500) : sendList(res, byCategory(lib.live), live);
+      case "get_live_streams": return a.messy ? json(MESSY_LIVE) : full ? json("", 500) : sendList(res, byCategory(a.growing ? grown(name, lib.live) : lib.live), live);
       case "get_vod_streams": return a.messy ? json(`{"0":{"name":"Keyed Film","stream_id":"500001","container_extension":null,"category_id":"1001"}}`) : full ? json("", 500) : sendList(res, byCategory(lib.movies), movie, base);
       case "get_series": return a.messy ? json("[]") : full ? json("", 500) : sendList(res, byCategory(lib.series), show, base);
       case "get_vod_info": {
         const m = lib.movies.find((x) => String(x.id) === q.get("vod_id"));
-        return json(a.messy || !m ? { info: [], movie_data: null } : { info: { plot: m.plot ?? "An invented story for testing.", releasedate: `${m.year}-01-01`, duration_secs: m.seconds ?? 60, rating: m.rating, genre: m.genre ?? "Drama", cast: "", director: "", backdrop_path: m.art ? [`${base}/art/${m.art}.jpg`] : [] }, movie_data: { stream_id: m.id, name: m.name, container_extension: m.ext } });
+        return json(a.messy || !m ? { info: [], movie_data: null } : { info: { plot: m.plot ?? "An invented story for testing.", releasedate: `${m.year}-01-01`, duration_secs: m.seconds ?? 60, rating: m.rating, genre: m.genre ?? "Drama", cast: m.art ? CAST : "", director: "", backdrop_path: m.art ? [`${base}/art/${m.art}.jpg`] : [] }, movie_data: { stream_id: m.id, name: m.name, container_extension: m.ext } });
       }
       case "get_series_info": {
         const s = lib.series.find((x) => String(x.id) === q.get("series_id"));

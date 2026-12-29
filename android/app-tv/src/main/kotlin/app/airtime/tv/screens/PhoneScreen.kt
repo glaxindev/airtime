@@ -53,6 +53,7 @@ import app.airtime.tv.AppModel
 import app.airtime.tv.Draft
 import app.airtime.tv.LocalTop
 import app.airtime.tv.R
+import app.airtime.tv.Screen
 import app.airtime.tv.addSource
 import app.airtime.tv.phone.Message
 import app.airtime.tv.phone.PhoneLink
@@ -128,7 +129,9 @@ fun PhoneScreen(app: AppModel) {
     val context = app.context
     val scope = rememberCoroutineScope()
     val top = LocalTop.current
-    LaunchedEffect(top) { if (top) { app.backdrop.deep = true; app.picture = null to "Airtime" } }
+    // Opened straight from Sources, the form was not there yet.
+    val typeHere = { app.back(); if (app.stack.lastOrNull()?.screen is Screen.Sources) app.open(Screen.AddSource(way = Way.Login)) }
+    LaunchedEffect(top) { if (top) { app.backdrop.deep = true; app.picture = null to "Sources" } }
     var round by remember { mutableIntStateOf(0) }
     val local = Build.VERSION.SDK_INT >= 37
     var allowed by remember { mutableStateOf(!local || context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) }
@@ -170,7 +173,7 @@ fun PhoneScreen(app: AppModel) {
             refused || offline -> Words(if (refused) R.string.local_refused else R.string.phone_offline, stringResource(if (refused) R.string.local_refused_text else R.string.phone_offline_text)) {
                 if (refused) Button(stringResource(R.string.open_settings), { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }, icon = Pic.ic_settings, requester = memory.first)
                 else Button(stringResource(R.string.try_again), { round++ }, icon = Pic.ic_refresh_cw, requester = memory.first)
-                Button(stringResource(R.string.type_here), { app.back() }, icon = Pic.ic_pencil)
+                Button(stringResource(R.string.type_here), typeHere, icon = Pic.ic_pencil)
             }
             over -> Words(R.string.code_over, stringResource(R.string.code_over_text)) { Button(stringResource(R.string.new_code), { round++ }, icon = Pic.ic_refresh_cw, requester = memory.first) }
             else -> Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 72.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -184,7 +187,7 @@ fun PhoneScreen(app: AppModel) {
                         Text(setup.link.code, style = Type.title.copy(fontFeatureSettings = "tnum, zero", letterSpacing = androidx.compose.ui.unit.TextUnit(.04f, androidx.compose.ui.unit.TextUnitType.Em)))
                     }
                     Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(14.dp)) {
-                        Button(stringResource(R.string.type_here), { app.back() }, icon = Pic.ic_pencil, requester = memory.first)
+                        Button(stringResource(R.string.type_here), typeHere, icon = Pic.ic_pencil, requester = memory.first)
                         Button(stringResource(R.string.new_code), { round++ }, icon = Pic.ic_refresh_cw)
                     }
                 }

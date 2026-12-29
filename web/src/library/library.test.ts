@@ -7,7 +7,7 @@ import { handleXtream } from "../../../shared/test-streams/xtream.mjs";
 import { SourceError } from "../core/models";
 import { AirtimeDb } from "./db";
 import { Http } from "./http";
-import { Library } from "./library";
+import { Library, type Page } from "./library";
 
 let http: Server, server = "", n = 0;
 let lib: Library;
@@ -27,6 +27,7 @@ beforeEach(() => { lib = new Library(new AirtimeDb(`test${n++}`), new Http([20, 
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
+const cards = (p: Page, kind: string) => p.rows.find((r) => r.kind === kind)?.cards ?? [];
 const source = (user: string, password = "demo") => lib.addXtream(user, server, { username: user, password });
 const problem = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (e instanceof SourceError) return e.problem; throw e; } throw new Error("No problem reported"); };
 
@@ -90,6 +91,14 @@ test("a playlist hides its login, and may be zipped", async () => {
   expect((await lib.refresh(zip, "live")).items).toBe(1);
 });
 
+test("everything in Free channels is live", async () => {
+  const id = await lib.addPlaylist("Mixed", `${server}/get.php?username=small&password=demo&type=m3u_plus`);
+  const list = async (read: (t: string) => void | Promise<void>) => void (await read("#EXTM3U\n#EXTINF:-1,Quay\nhttps://a.example/loop.mp4\n"));
+  expect((await lib.importer.m3u(id, undefined, list)).movie.items).toBe(1);
+  const counts = await lib.importer.m3u(id, undefined, list, undefined, true);
+  expect([counts.live.items, counts.movie.items]).toEqual([1, 0]);
+});
+
 test("never more than two requests at once", async () => {
   let open = 0, most = 0;
   const s = createServer((_, res) => { most = Math.max(most, ++open); setTimeout(() => { open--; res.end("{}"); }, 30); });
@@ -130,10 +139,11 @@ test("lists, favourites and Home follow what the user does", async () => {
   await lib.setFavourite(id, first!, true);
   expect((await lib.favourites(id, "live")).map((f) => f.id)).toEqual([second!.id, first!.id]);
   let home = await lib.home(id);
-  expect(home.favourites).toHaveLength(2);
-  expect(home.onNow.some((c) => c.item.id === first!.id)).toBe(false);
-  expect(home.added.every((c, i, l) => !i || l[i - 1]!.item.added! >= c.item.added!)).toBe(true);
-  expect(home.hero).toEqual(home.added.find((c) => c.item.logo)!.item);
+  expect(cards(home, "favourites")).toHaveLength(2);
+  expect(cards(home, "onNow").some((c) => c.item.id === first!.id)).toBe(false);
+  expect(cards(home, "added").every((c, i, l) => !i || l[i - 1]!.item.added! >= c.item.added!)).toBe(true);
+  expect(home.hero?.name).toBe("Northlight"); // The first film opens the Movies page, so Home shows the next one.
+  expect((await lib.titles(id, "movie")).hero?.name).toBe("Salt Harbor");
   await lib.setFavourite(id, first!, false);
   expect(await lib.favouriteKeys(id)).toHaveLength(1);
 
@@ -144,16 +154,16 @@ test("lists, favourites and Home follow what the user does", async () => {
   await lib.addRecent(id, first!);
   expect((await lib.rows(id, "live", "recent", 0, 9)).rows.map((r) => r.id)).toEqual([first!.id]);
 
-  const film = home.added.find((c) => c.item.type === "movie")!.item, show = home.added.find((c) => c.item.type === "series")!.item;
+  const film = cards(home, "added").find((c) => c.item.type === "movie")!.item, show = cards(home, "added").find((c) => c.item.type === "series")!.item;
   await lib.saveProgress(id, film, "", 50, 100);
   expect(await lib.start(id, film)).toEqual({ seconds: 50 });
   const episodes = await lib.episodes(id, show.id);
   await lib.saveProgress(id, show, episodes[0]!.id, 97, 100);
   expect(await lib.start(id, show)).toMatchObject({ episode: { id: episodes[1]!.id }, seconds: 0 });
   home = await lib.home(id);
-  expect(home.started.map((c) => [c.item.id, c.part])).toEqual([[film.id, 0.5]]);
+  expect(cards(home, "started").map((c) => [c.item.id, c.part])).toEqual([[film.id, 0.5]]);
   await lib.saveProgress(id, film, "", 96, 100);
-  expect((await lib.home(id)).started).toEqual([]);
+  expect(cards(await lib.home(id), "started")).toEqual([]);
   expect((await lib.details(id, film))?.plot).toBeTruthy();
 });
 

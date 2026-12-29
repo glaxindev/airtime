@@ -56,14 +56,20 @@ import app.airtime.tv.addSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private enum class Way(val title: Int, val icon: Int) { Login(R.string.kind_xtream, Pic.ic_log_in), Link(R.string.way_link, Pic.ic_link), File(R.string.way_file, Pic.ic_file_text), Phone(R.string.way_phone, Pic.ic_qr_code) }
+enum class Way(val title: Int, val text: Int, val icon: Int) {
+    Login(R.string.kind_xtream, R.string.way_login_text, Pic.ic_log_in), Link(R.string.way_link, R.string.way_link_text, Pic.ic_link),
+    File(R.string.way_file, R.string.way_file_short, Pic.ic_file_text), Phone(R.string.way_phone, R.string.way_phone_short, Pic.ic_qr_code),
+}
+
+/** Some TVs have no app to choose a file with, so that way is left out there. */
+fun AppModel.ways() = Way.entries.filter { it != Way.File || Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").resolveActivity(context.packageManager) != null }
 
 /** Ways to add a source on the left, and what they need on the right. Also used to change a source. */
 @Composable
-fun AddSourceScreen(app: AppModel, edit: SourceRow?) {
+fun AddSourceScreen(app: AppModel, edit: SourceRow?, asked: Way? = null) {
     val old = remember { edit?.let { app.repo.login(it) } }
     val oldLink = remember { edit?.let { app.repo.link(it) } }
-    var way by remember { mutableStateOf(if (edit?.kind == SourceKind.M3u) Way.Link else Way.Login) }
+    var way by remember { mutableStateOf(if (edit?.kind == SourceKind.M3u) Way.Link else asked ?: Way.Login) }
     var name by remember { mutableStateOf(edit?.name ?: "") }
     var server by remember { mutableStateOf(if (old != null) edit!!.address else "") }
     var user by remember { mutableStateOf(old?.username ?: "") }
@@ -77,7 +83,7 @@ fun AddSourceScreen(app: AppModel, edit: SourceRow?) {
     var added by remember { mutableStateOf<SourceRow?>(null) }
     val scope = rememberCoroutineScope()
     val top = LocalTop.current
-    LaunchedEffect(top) { if (top) { app.backdrop.deep = false; app.picture = null to "Airtime" } }
+    LaunchedEffect(top) { if (top) { app.backdrop.deep = false; app.picture = null to "Sources" } }
 
     fun save(draft: Draft) {
         problem = null
@@ -87,7 +93,9 @@ fun AddSourceScreen(app: AppModel, edit: SourceRow?) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) save(Draft(name.ifBlank { uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: "" }, file = { app.context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException() }))
     }
-    val canPick = remember { Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").resolveActivity(app.context.packageManager) != null }
+    val ways = remember { app.ways() }
+    /** The way was chosen before, so the first field is ready at once. */
+    val direct = edit != null || asked == Way.Login || asked == Way.Link
     // A provider's playlist link holds the whole login, so it is taken apart wherever it is pasted.
     fun paste(text: String, keep: (String) -> Unit) {
         val login = parseAddress(text)?.takeIf { it.login != null }
@@ -99,14 +107,18 @@ fun AddSourceScreen(app: AppModel, edit: SourceRow?) {
         added?.let { return@Box Added(app, it, edit != null) }
         Text(stringResource(if (edit != null) R.string.edit_source else R.string.add_source), Modifier.offset(48.dp, 40.dp), Type.hero)
         val form = remember { FocusRequester() }
-        val chosen = LocalFocusMemory.current.first
+        val chosen = if (direct) remember { FocusRequester() } else LocalFocusMemory.current.first
         if (edit == null) Column(Modifier.offset(48.dp, 118.dp).width(232.dp).glass(Radius.panel).padding(8.dp).focusProperties { onEnter = { try { chosen.requestFocus() } catch (_: IllegalStateException) { } }; onExit = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Right && way != Way.Phone) form.requestFocus() } }.focusGroup(), Arrangement.spacedBy(2.dp)) {
-            Way.entries.filter { it != Way.File || canPick }.forEach { w ->
+            ways.forEach { w ->
                 Item(
                     { when (w) { Way.Phone -> app.open(Screen.Phone); Way.File -> pick.launch(arrayOf("*/*")); else -> form.requestFocus() } }, selected = w == way && w != Way.Phone, height = 46.dp,
                     onFocus = { if (job == null) { way = w; problem = null } }, requester = if (w == way) chosen else remember { FocusRequester() },
                 ) { Icon(w.icon); Text(stringResource(w.title), style = Type.button, maxLines = 1) }
             }
+        }
+        if (edit == null) Column(Modifier.align(Alignment.BottomStart).padding(start = 48.dp, bottom = 40.dp).width(232.dp), Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.plays), style = Type.caption)
+            Text(stringResource(R.string.plays_text), style = Type.caption, dim = true)
         }
         val busy = job != null
         Column(Modifier.offset(if (edit == null) 312.dp else 48.dp, 118.dp).width(480.dp).focusRequester(form).focusGroup(), Arrangement.spacedBy(12.dp)) {
@@ -115,7 +127,7 @@ fun AddSourceScreen(app: AppModel, edit: SourceRow?) {
                 Text(stringResource(R.string.way_phone_text), dim = true)
                 return@Column
             }
-            val first = if (edit != null) LocalFocusMemory.current.first else remember { FocusRequester() }
+            val first = if (direct) LocalFocusMemory.current.first else remember { FocusRequester() }
             when (way) {
                 Way.Login -> {
                     Field(server, { paste(it) { t -> server = t } }, stringResource(R.string.server_address), keyboard = KeyboardType.Uri, requester = first)

@@ -30,7 +30,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** Writes and reads the one encrypted file described in shared/backup.schema.json. */
-class BackupStore(private val repo: LibraryRepository, private val settings: Settings) {
+class BackupStore(private val repo: LibraryRepository, private val settings: Settings, private val freeChannels: Boolean = true) {
     private val db = repo.db
     private val ItemType.code get() = name.lowercase()
     private fun type(code: String?) = ItemType.entries.firstOrNull { it.code == code }
@@ -92,6 +92,7 @@ class BackupStore(private val repo: LibraryRepository, private val settings: Set
 
     private suspend fun restoreSource(s: JsonObject): Boolean {
         val kind = SourceKind.entries.firstOrNull { it.name.equals(s.text("kind"), ignoreCase = true) } ?: return false
+        if (kind == SourceKind.Free && !freeChannels) return false // The Google Play build has none.
         val name = s.text("name") ?: return false
         val login = s.text("username")?.let { u -> s.text("password")?.let { Login(u, it) } }
         val link = if (kind == SourceKind.Free) FREE_CHANNELS else s.text("link")

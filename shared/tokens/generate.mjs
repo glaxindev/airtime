@@ -74,9 +74,6 @@ ${Object.entries(t.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`).join("\n"
 ${Object.entries(t.type.web).map(([k, [size, line, weight, spacing]]) => `  --text-${k}: ${size / 16}rem;\n  --text-${k}--line-height: ${line / 16}rem;\n  --text-${k}--font-weight: ${weight};\n  --text-${k}--letter-spacing: ${spacing}em;`).join("\n")}
 ${Object.entries(t.motion).map(([k, v]) => `  --duration-${k}: ${v}ms;`).join("\n")}
 }
-:root[data-theme="light"] {
-${vars(t.color.light, "  ")}
-}
 `;
 
 let stale = 0;
