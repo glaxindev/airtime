@@ -1,6 +1,9 @@
 package app.airtime.player
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -14,12 +17,14 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException
 import androidx.media3.datasource.okhttp.OkHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
@@ -34,7 +39,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import app.airtime.model.Failure
+import app.airtime.model.nextAttempt
 import okhttp3.OkHttpClient
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
 
 enum class Phase { Idle, Loading, Playing, Paused, Buffering, Retrying, Ended, Failed }
@@ -60,7 +68,13 @@ data class PlaybackInfo(
     /** Tracks this device cannot play, so a missing picture or missing sound is explained. */
     val unsupported: List<String> = emptyList(),
     val error: String? = null,
+    /** Which link is playing, so the app can start with it next time. */
+    val link: Int = 0,
+    val failure: Failure? = null,
 )
+
+/** The same stream in one or more formats, best first. */
+data class Media(val links: List<String>, val live: Boolean = false, val userAgent: String? = null, val referrer: String? = null)
 
 /** One reusable player. The previous stream is always stopped before the next one opens. */
 @OptIn(UnstableApi::class)
@@ -85,25 +99,44 @@ class PlayerEngine(context: Context) {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
+    private val requests = OkHttpDataSource.Factory(http)
+    private val buffer = PatientBuffer()
+    private var media: Media? = null
+    /** Decoders that crashed. The device's next one, often a software decoder, is tried first from then on. */
+    private val brokenDecoders = CopyOnWriteArraySet<String>()
+    /** Which of the media's links is in use. */
+    private var link = 0
+
+    // Starts again by itself when the internet returns.
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            scope.launch(Dispatchers.Main) {
+                val lost = _info.value.failure?.online == false
+                if (_info.value.phase == Phase.Failed && lost) media?.let(::play)
+            }
+        }
+    }.also(connectivity::registerDefaultNetworkCallback)
+
     val player: ExoPlayer = ExoPlayer.Builder(
         context,
         // Device decoders and passthrough first, then FFmpeg for sound the device cannot handle.
         DefaultRenderersFactory(context)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-            .setEnableDecoderFallback(true),
+            .setEnableDecoderFallback(true)
+            .setMediaCodecSelector { type, secure, tunneling ->
+                MediaCodecSelector.DEFAULT.getDecoderInfos(type, secure, tunneling).sortedBy { it.name in brokenDecoders }
+            },
     )
         .setMediaSourceFactory(
             DefaultMediaSourceFactory(
-                DefaultDataSource.Factory(context, OkHttpDataSource.Factory(http).setUserAgent("Airtime")),
+                DefaultDataSource.Factory(context, requests),
                 // Many live channels never send full IDR frames, only recovery points.
                 DefaultExtractorsFactory().setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES),
             ).setLoadErrorHandlingPolicy(FewRetries),
         )
         .setLoadControl(
-            DefaultLoadControl.Builder()
-                .setBufferDurationsMs(15_000, 50_000, 1_000, 3_000)
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .build(),
+            buffer,
         )
         .setSeekBackIncrementMs(10_000)
         .setSeekForwardIncrementMs(10_000)
@@ -114,8 +147,17 @@ class PlayerEngine(context: Context) {
             addAnalyticsListener(Measurements())
         }
 
-    fun play(url: String) {
+    fun play(url: String) = play(Media(listOf(url)))
+
+    fun play(media: Media) {
         stop()
+        this.media = media
+        link = 0
+        buffer.stalls = 0
+        requests.setDefaultRequestProperties(buildMap {
+            put("User-Agent", media.userAgent ?: "Airtime")
+            media.referrer?.let { put("Referer", it) }
+        })
         requestedAt = SystemClock.elapsedRealtime()
         attempts = 0
         readyAt = null
@@ -124,14 +166,43 @@ class PlayerEngine(context: Context) {
             .clearOverrides()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
+        open(0)
+    }
+
+    private fun open(waitMs: Long, positionMs: Long = C.TIME_UNSET) {
+        val url = media!!.links[link]
         openJob = scope.launch {
+            delay(waitMs)
             // Many providers allow one stream at a time and refuse a second, even for a moment.
             connections.awaitNone()
-            player.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
+            player.setMediaItem(MediaItem.fromUri(Uri.parse(url)), positionMs)
             player.prepare()
             player.playWhenReady = true
         }
     }
+
+    /** Two more tries, then the other format, then an explanation. */
+    private fun recover(name: String, failure: Failure, retryable: Boolean) {
+        // A stream that had been playing well gets its full set of retries again.
+        if (readyAt?.let { SystemClock.elapsedRealtime() - it > STEADY_MS } == true) attempts = 0
+        readyAt = null
+        attempts++
+        val next = if (failure.online) nextAttempt(link, attempts, media!!.links.size, retryable) else null
+        if (next == null) {
+            player.stop()
+            _info.update { it.copy(phase = Phase.Failed, error = name, failure = failure) }
+            return
+        }
+        if (next.format != link) attempts = 0
+        link = next.format
+        _info.update { it.copy(phase = Phase.Retrying, retries = it.retries + 1, error = name, link = link) }
+        // A film continues where it stopped. A live channel starts at the newest moment.
+        val position = if (media!!.live) C.TIME_UNSET else player.currentPosition
+        player.stop()
+        open(next.waitMs, position)
+    }
+
+    private fun online() = connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
     fun stop() {
         openJob?.cancel()
@@ -144,6 +215,7 @@ class PlayerEngine(context: Context) {
     }
 
     fun release() {
+        connectivity.unregisterNetworkCallback(network)
         scope.cancel()
         player.release()
         connections.cancelAll()
@@ -183,7 +255,12 @@ class PlayerEngine(context: Context) {
 
     private fun updatePhase() {
         val phase = when {
-            _info.value.phase == Phase.Failed || _info.value.phase == Phase.Retrying && player.playbackState == Player.STATE_IDLE -> return
+            _info.value.phase == Phase.Failed || player.playbackState == Player.STATE_IDLE -> return
+            player.playbackState == Player.STATE_ENDED && media?.live == true -> {
+                // A live channel has no end, so the server hung up.
+                if (_info.value.phase != Phase.Retrying) recover("STREAM_ENDED", Failure(online()), true)
+                return
+            }
             player.playbackState == Player.STATE_ENDED -> Phase.Ended
             player.playbackState == Player.STATE_BUFFERING -> if (hasPicture) Phase.Buffering else Phase.Loading
             player.playbackState == Player.STATE_READY -> if (player.playWhenReady) Phase.Playing else Phase.Paused
@@ -191,6 +268,7 @@ class PlayerEngine(context: Context) {
         }
         _info.update { old ->
             val stalled = phase == Phase.Buffering && old.phase == Phase.Playing
+            if (stalled) buffer.stalls++
             old.copy(phase = phase, stalls = old.stalls + if (stalled) 1 else 0)
         }
     }
@@ -235,20 +313,16 @@ class PlayerEngine(context: Context) {
             }
             // The name only: messages can contain the stream address, and so the login.
             val name = error.errorCodeName.removePrefix("ERROR_CODE_")
-            // A stream that had been playing well gets its full set of retries again.
-            if (readyAt?.let { SystemClock.elapsedRealtime() - it > STEADY_MS } == true) attempts = 0
-            readyAt = null
-            if (attempts < RETRY_WAITS_MS.size) {
-                val wait = RETRY_WAITS_MS[attempts++]
-                _info.update { it.copy(phase = Phase.Retrying, retries = it.retries + 1, error = name) }
-                openJob = scope.launch {
-                    delay(wait)
-                    connections.awaitNone()
-                    player.prepare()
-                }
-            } else {
-                _info.update { it.copy(phase = Phase.Failed, error = name) }
+            val http = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<InvalidResponseCodeException>().firstOrNull()?.responseCode
+            val unsupported = error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
+                error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES
+            val decoder = error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED || error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED
+            if (decoder) {
+                val video = (error as? ExoPlaybackException)?.rendererFormat?.sampleMimeType?.startsWith("video/") == true
+                (if (video) _info.value.videoDecoder else _info.value.audioDecoder)?.let(brokenDecoders::add)
             }
+            // Codes 3001 to 3004 mean the content could not be read: the same link would fail the same way.
+            recover(name, Failure(online(), http, unsupported || decoder), retryable = !unsupported && error.errorCode !in 3001..3004)
         }
     }
 
@@ -283,7 +357,6 @@ class PlayerEngine(context: Context) {
     }
 
     private companion object {
-        val RETRY_WAITS_MS = longArrayOf(1_000, 2_500)
         const val STEADY_MS = 10_000L
     }
 }

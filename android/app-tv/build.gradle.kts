@@ -14,6 +14,8 @@ android {
         targetSdk = 37
         versionCode = property("versionCode").toInt()
         versionName = property("versionName")
+        // Off for Google Play, because the public list is not checked there.
+        buildConfigField("boolean", "INCLUDE_FREE_CHANNELS", property("includeFreeChannels"))
         buildConfigField("String", "TEST_SERVER", "\"${property("testServer")}\"")
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64") }
     }
@@ -22,7 +24,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Phase 1 only: lets the proof be installed by hand. Real signing arrives in Phase 7.
+            // Until Phase 7: lets test builds be installed by hand. Real signing arrives in Phase 7.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -34,19 +36,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // The playback proof plays bundled clips. Make them with shared/test-streams/generate.mjs.
-    sourceSets.getByName("main").assets.directories.add("../../shared/test-streams/bundle")
     androidResources { noCompress += listOf("ts", "mkv", "mp4", "webm") }
 }
 
 dependencies {
-    implementation(project(":core-player"))
-    implementation(platform(libs.compose.bom))
-    implementation(libs.compose.ui)
-    implementation(libs.compose.foundation)
-    implementation(libs.activity.compose)
-    implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.tv.material)
-    implementation(libs.media3.ui)
-    implementation(libs.media3.ui.compose)
+    implementation(project(":check"))
 }

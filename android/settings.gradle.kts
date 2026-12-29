@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Airtime"
-include(":app-tv", ":core-player", ":decoder-ffmpeg")
+include(":app-phone", ":app-tv", ":check", ":core-database", ":core-design", ":core-library", ":core-model", ":core-network", ":core-player", ":decoder-ffmpeg")

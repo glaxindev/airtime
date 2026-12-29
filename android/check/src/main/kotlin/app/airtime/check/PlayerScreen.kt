@@ -1,5 +1,11 @@
-package app.airtime.tv
+package app.airtime.check
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.input.pointer.pointerInput
+import app.airtime.model.Cause
+import app.airtime.model.explain
+import app.airtime.design.Airtime
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -28,14 +34,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.ui.SubtitleView
 import androidx.media3.ui.compose.ContentFrame
-import androidx.tv.material3.Text
 import app.airtime.player.Phase
 import app.airtime.player.PlaybackInfo
 import app.airtime.player.PlayerEngine
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun PlayerScreen(engine: PlayerEngine, stream: Stream, onSwitch: (Int) -> Unit) {
+fun PlayerScreen(engine: PlayerEngine, title: String, now: String?, live: Boolean, wide: Boolean, tv: Boolean, onSwitch: (Int) -> Unit) {
     val info by engine.info.collectAsStateWithLifecycle()
     val cues by engine.cues.collectAsStateWithLifecycle()
     var details by remember { mutableStateOf(true) }
@@ -60,25 +65,26 @@ fun PlayerScreen(engine: PlayerEngine, stream: Stream, onSwitch: (Int) -> Unit) 
                 }
                 true
             }
-            .focusable(),
+            .focusable()
+            .pointerInput(Unit) { detectTapGestures { details = !details } },
     ) {
         ContentFrame(engine.player, Modifier.fillMaxSize())
         AndroidView({ SubtitleView(it).apply { setUserDefaultStyle(); setUserDefaultTextSize() } }, Modifier.fillMaxSize()) { it.setCues(cues.cues) }
-        if (details || info.phase == Phase.Failed) Details(stream, info, Modifier.align(Alignment.TopStart))
+        if (details || info.phase == Phase.Failed) Details(title, now, live, info, tv, onSwitch, Modifier.align(Alignment.TopStart).padding(horizontal = if (wide) 48.dp else 16.dp, vertical = 27.dp).then(if (tv) Modifier else Modifier.safeDrawingPadding()))
     }
 }
 
 @Composable
-private fun Details(stream: Stream, info: PlaybackInfo, modifier: Modifier) {
+private fun Details(title: String, now: String?, live: Boolean, info: PlaybackInfo, tv: Boolean, onSwitch: (Int) -> Unit, modifier: Modifier) {
     val none = stringResource(R.string.none)
     Column(
-        modifier.padding(horizontal = 48.dp, vertical = 27.dp).background(Colors.surface, RoundedCornerShape(20.dp)).padding(24.dp),
+        modifier.background(Airtime.colors.surface, RoundedCornerShape(20.dp)).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stream.name, style = Type.title)
-            if (stream.live) LiveMark()
-            Text(phaseName(info.phase), style = Type.body.copy(color = Colors.brandText))
+            Text(title, Modifier.weight(1f, fill = false), style = Airtime.type.title)
+            if (live) LiveMark()
+            Text(phaseName(info.phase), style = Airtime.type.body.copy(color = Airtime.colors.brandText))
         }
         Line(R.string.video, listOfNotNull(info.videoFormat, info.videoDecoder).joinToString("  ").ifEmpty { none })
         Line(R.string.audio, listOfNotNull(info.audioFormat, info.audioDecoder).joinToString("  ").ifEmpty { none })
@@ -88,9 +94,25 @@ private fun Details(stream: Stream, info: PlaybackInfo, modifier: Modifier) {
         if (info.audioTracks.size > 1) Line(R.string.tracks, info.audioTracks.getOrNull(info.audioTrack) ?: none)
         if (info.subtitleTracks.isNotEmpty()) Line(R.string.subtitles, info.subtitleTracks.getOrNull(info.subtitleTrack) ?: stringResource(R.string.off))
         if (info.unsupported.isNotEmpty()) Line(R.string.cannot_play, info.unsupported.joinToString("; "))
+        now?.let { Line(R.string.now, it) }
         info.error?.let { Line(R.string.problem, it) }
-        Text(stringResource(R.string.player_help), Modifier.padding(top = 6.dp), style = Type.small)
+        if (info.phase == Phase.Failed) info.failure?.let { val help = explain(it); Line(if (help.certain) R.string.cause else R.string.likely, stringResource(causeText(help.cause))) }
+        Text(stringResource(if (tv) R.string.player_help else R.string.player_help_touch), Modifier.padding(top = 6.dp), style = Airtime.type.small)
+        if (!tv) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FocusRow(onClick = { onSwitch(-1) }, round = true) { Text(stringResource(R.string.previous), style = Airtime.type.body) }
+            FocusRow(onClick = { onSwitch(1) }, round = true) { Text(stringResource(R.string.next), style = Airtime.type.body) }
+        }
     }
+}
+
+private fun causeText(cause: Cause) = when (cause) {
+    Cause.AccountExpired -> R.string.cause_expired
+    Cause.ConnectionLimit -> R.string.cause_limit
+    Cause.ChannelOffline -> R.string.cause_offline
+    Cause.Region -> R.string.cause_region
+    Cause.NoInternet -> R.string.cause_internet
+    Cause.FormatNotSupported -> R.string.cause_format
+    Cause.BrowserBlocked -> R.string.cause_browser
 }
 
 @Composable
@@ -108,7 +130,7 @@ private fun phaseName(phase: Phase) = when (phase) {
 @Composable
 private fun Line(label: Int, value: String) {
     Row {
-        Text(stringResource(label), Modifier.width(110.dp), style = Type.small)
-        Text(value, style = Type.small.copy(color = Colors.text))
+        Text(stringResource(label), Modifier.width(110.dp), style = Airtime.type.small)
+        Text(value, style = Airtime.type.small.copy(color = Airtime.colors.text))
     }
 }

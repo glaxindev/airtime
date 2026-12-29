@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    api(project(":core-model"))
     api(libs.media3.exoplayer)
     api(libs.coroutines.android)
     implementation(libs.media3.exoplayer.hls)
