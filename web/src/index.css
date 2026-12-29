@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-bg: #0b0c0e;
+  --color-surface: #15171a;
+  --color-raised: #1f2226;
+  --color-text: #f4f5f6;
+  --color-muted: #a4a9b0;
+  --color-brand: #2563ff;
+  --color-brand-text: #7aa5ff;
+  --color-focus: #ffffff;
+  --color-live: #ff5a4f;
+  --radius-card: 12px;
+  --radius-panel: 20px;
+}
+
+:root { color-scheme: dark; scrollbar-color: var(--color-raised) transparent; }
+body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); margin: 0; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
