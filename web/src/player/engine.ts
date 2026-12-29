@@ -1,5 +1,7 @@
 import type Hls from "hls.js";
 import type Mpegts from "mpegts.js";
+import { nextAttempt, type Failure } from "../core/playback";
+import { securePage } from "../library/http";
 import { createTsLoader } from "./tsLoader";
 
 export type Phase = "idle" | "loading" | "playing" | "paused" | "buffering" | "retrying" | "ended" | "failed";
@@ -15,10 +17,24 @@ export interface PlaybackInfo {
   stalls: number;
   retries: number;
   error?: string;
+  /** Which link is playing, so the app can start with it next time. */
+  link: number;
+  failure?: Failure;
 }
 
-const EMPTY: PlaybackInfo = { phase: "idle", dropped: 0, stalls: 0, retries: 0 };
-const RETRY_WAITS_MS = [1000, 2500];
+export type Kind = "hls" | "ts" | "native";
+/** The same stream in one or more formats, best first. */
+export interface Media { links: { url: string; kind: Kind }[]; live: boolean }
+
+/** Which player opens it. "native" means the browser's own. */
+export function kindOf(url: string): Kind {
+  const path = new URL(url).pathname;
+  return path.endsWith(".m3u8") ? "hls" : path.endsWith(".ts") ? "ts" : "native";
+}
+
+const EMPTY: PlaybackInfo = { phase: "idle", dropped: 0, stalls: 0, retries: 0, link: 0 };
+/** After steady play a stream gets its full set of retries again. */
+const STEADY_MS = 10_000;
 /** Browsers do not say when a connection has really gone, so give the old one a moment to close. */
 const CLOSE_WAIT_MS = 150;
 
@@ -31,24 +47,40 @@ export class PlayerEngine {
   private retryTimer?: number;
   private connected = false;
   private closedAt = -Infinity;
+  private media?: Media;
+  private tries = 0;
+  private playingSince?: number;
+  private holdTimer?: number;
   private info: PlaybackInfo = EMPTY;
   private readonly off = new AbortController();
 
   constructor(private readonly video: HTMLVideoElement, private readonly onChange: (info: PlaybackInfo) => void) {
     const on = (name: string, fn: () => void) => video.addEventListener(name, fn, { signal: this.off.signal });
-    on("playing", () => this.active && this.set({ phase: "playing", error: undefined }));
+    on("playing", () => {
+      if (!this.active || this.holdTimer) return;
+      this.playingSince ??= performance.now();
+      this.set({ phase: "playing", error: undefined });
+    });
     on("pause", () => this.active && !video.ended && this.set({ phase: "paused" }));
-    on("ended", () => this.active && this.set({ phase: "ended" }));
+    on("ended", () => {
+      if (!this.active) return;
+      if (this.media?.live) this.recover("STREAM_ENDED", {}); else this.set({ phase: "ended" }); // A live channel has no end, so the server hung up.
+    });
+    // Starts again by itself when the internet returns.
+    window.addEventListener("online", () => { if (this.info.phase === "failed" && this.info.failure?.online === false && this.media) void this.play(this.media); }, { signal: this.off.signal });
     on("resize", () => this.active && this.set({ size: `${video.videoWidth}x${video.videoHeight}` }));
     on("waiting", () => {
-      if (this.active && this.info.phase === "playing") this.set({ phase: "buffering", stalls: this.info.stalls + 1 });
+      if (this.active && this.info.phase === "playing") {
+        this.set({ phase: "buffering", stalls: this.info.stalls + 1 });
+        if (this.media?.live) this.hold();
+      }
     });
     on("timeupdate", () => {
       const dropped = video.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0;
       if (this.active && dropped !== this.info.dropped) this.set({ dropped });
     });
     on("error", () => {
-      if (this.active && !this.hls && !this.ts) this.fail(video.error?.code === 4 ? "FORMAT_NOT_SUPPORTED" : "MEDIA_ERROR");
+      if (this.active && !this.hls && !this.ts) this.recover(video.error?.code === 4 ? "NOT_OPENED" : "MEDIA_ERROR", {});
     });
   }
 
@@ -58,27 +90,67 @@ export class PlayerEngine {
     this.onChange(this.info);
   }
 
-  async play(url: string, kind: "hls" | "ts" | "native", live: boolean) {
+  async play(media: Media) {
     this.stop();
+    this.media = media;
+    this.tries = 0;
     this.requestedAt = performance.now();
     this.set({ phase: "loading" });
     const run = this.run;
     const wait = this.closedAt + CLOSE_WAIT_MS - performance.now();
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
-    if (run === this.run) await this.open(url, kind, live);
+    if (run === this.run) await this.open();
   }
 
-  private async open(url: string, kind: "hls" | "ts" | "native", live: boolean) {
+  /** Waits for a little more after each stall, so a weak connection stops stuttering. */
+  private hold() {
+    const { video } = this;
+    const needed = Math.min(3 * this.info.stalls, 5);
+    const until = performance.now() + 10_000;
+    video.playbackRate = 0;
+    clearInterval(this.holdTimer);
+    this.holdTimer = window.setInterval(() => {
+      const ahead = video.buffered.length ? video.buffered.end(video.buffered.length - 1) - video.currentTime : 0;
+      if (ahead < needed && performance.now() < until) return;
+      this.release();
+      if (this.active && !video.paused && ahead > 0) this.set({ phase: "playing" });
+    }, 200);
+  }
+  private release() {
+    clearInterval(this.holdTimer);
+    this.holdTimer = undefined;
+    this.video.playbackRate = 1;
+  }
+
+  /** Two more tries, then the other format, then an explanation. */
+  private recover(reason: string, failure: Failure, retryable = true) {
+    const { media } = this;
+    if (!media) return;
+    const position = media.live ? 0 : this.video.currentTime;
+    this.close();
+    if (this.playingSince && performance.now() - this.playingSince > STEADY_MS) this.tries = 0;
+    this.playingSince = undefined;
+    const online = navigator.onLine;
+    const next = online ? nextAttempt(this.info.link, ++this.tries, media.links.length, retryable) : undefined;
+    if (!next) return this.fail(reason, { ...failure, online });
+    if (next.format !== this.info.link) this.tries = 0;
+    this.set({ phase: "retrying", retries: this.info.retries + 1, error: reason, link: next.format });
+    this.retryTimer = window.setTimeout(() => { this.set({ phase: "loading" }); void this.open(position); }, Math.max(next.waitMs, CLOSE_WAIT_MS));
+  }
+
+  private async open(position = 0) {
+    const { live, links } = this.media!;
+    const { kind, ...link } = links[this.info.link]!;
+    // A secure page may only load secure addresses, so try that.
+    const url = securePage() ? link.url.replace(/^http:/, "https:") : link.url;
+    const blocked = url !== link.url;
     const run = ++this.run;
     const { video } = this;
-    const failed = (reason: string) => {
-      if (run !== this.run) return;
-      this.close();
-      if (this.info.retries >= RETRY_WAITS_MS.length) return this.fail(reason);
-      const wait = RETRY_WAITS_MS[this.info.retries];
-      this.set({ phase: "retrying", retries: this.info.retries + 1, error: reason });
-      this.retryTimer = window.setTimeout(() => { this.set({ phase: "loading" }); void this.open(url, kind, live); }, wait);
+    /** Status 0 or less means no answer reached the page: often the server does not allow web pages. */
+    const failed = (reason: string, http?: number) => {
+      if (run === this.run) this.recover(reason, http && http > 0 ? { http } : { blocked: blocked || (http !== undefined && this.info.startMs === undefined) });
     };
+    if (position) video.addEventListener("loadedmetadata", () => { if (run === this.run) video.currentTime = position; }, { once: true });
     const firstFrame = () => {
       if (run === this.run && this.info.startMs === undefined) this.set({ startMs: Math.round(performance.now() - this.requestedAt) });
     };
@@ -91,6 +163,7 @@ export class PlayerEngine {
       if (HlsPlayer.isSupported()) {
         const hls = new HlsPlayer({ maxBufferLength: 20, backBufferLength: 30 });
         this.hls = hls;
+        let recovered = false;
         hls.on(HlsPlayer.Events.LEVEL_SWITCHED, (_, d) => {
           const level = hls.levels[d.level];
           // A stream with a single quality often does not describe it.
@@ -98,8 +171,8 @@ export class PlayerEngine {
         });
         hls.on(HlsPlayer.Events.ERROR, (_, d) => {
           if (!d.fatal) return;
-          if (d.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && this.info.retries === 0) { this.set({ retries: 1 }); hls.recoverMediaError(); return; }
-          failed(d.details.toUpperCase());
+          if (d.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); return; }
+          failed(d.details.toUpperCase(), d.type === HlsPlayer.ErrorTypes.NETWORK_ERROR ? (d.response?.code ?? 0) : undefined);
         });
         hls.loadSource(url);
         hls.attachMedia(video);
@@ -111,14 +184,15 @@ export class PlayerEngine {
     } else if (kind === "ts") {
       const { default: mpegts } = await import("mpegts.js");
       if (run !== this.run) return;
-      if (!mpegts.isSupported()) return this.fail("MPEG_TS_NOT_SUPPORTED");
+      if (!mpegts.isSupported()) return this.recover("MPEG_TS_NOT_SUPPORTED", { format: true }, false);
       mpegts.LoggingControl.enableAll = false; // Its log lines contain addresses, and so logins.
       const ts = mpegts.createPlayer(
         { type: "mpegts", url, isLive: live, cors: true },
         { customLoader: createTsLoader(mpegts, (open) => { this.connected = open; }) as never, enableStashBuffer: !live, lazyLoad: false, liveBufferLatencyChasing: live, liveBufferLatencyMaxLatency: 6, liveBufferLatencyMinRemain: 2, autoCleanupSourceBuffer: true },
       );
       this.ts = ts;
-      ts.on(mpegts.Events.ERROR, (_type: string, detail: string) => failed(detail.toUpperCase()));
+      ts.on(mpegts.Events.ERROR, (type: string, detail: string, info?: { code?: number }) => failed(detail.toUpperCase(), type === mpegts.ErrorTypes.NETWORK_ERROR ? (info?.code ?? 0) : undefined));
+      if (live) ts.on(mpegts.Events.LOADING_COMPLETE, () => failed("STREAM_ENDED"));
       ts.attachMediaElement(video);
       ts.load();
       this.set({ engine: "mpegts.js" });
@@ -131,13 +205,13 @@ export class PlayerEngine {
     });
   }
 
-  private fail(error: string) {
-    this.close();
-    this.set({ phase: "failed", error });
+  private fail(error: string, failure: Failure) {
+    this.set({ phase: "failed", error, failure });
   }
 
   /** Ends the network connection as well as the picture. */
   private close() {
+    this.release();
     this.run++;
     if (this.connected || this.hls || this.video.src) this.closedAt = performance.now();
     this.hls?.destroy();
@@ -150,6 +224,8 @@ export class PlayerEngine {
 
   stop() {
     clearTimeout(this.retryTimer);
+    this.media = undefined;
+    this.playingSince = undefined;
     this.info = EMPTY;
     this.close();
     this.onChange(this.info);

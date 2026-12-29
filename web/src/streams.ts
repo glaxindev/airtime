@@ -1,3 +1,4 @@
+import { kindOf, type Media } from "./player/engine";
 import data from "../../shared/test-streams/bundle/streams.json";
 
 export interface Stream {
@@ -16,9 +17,7 @@ export interface Stream {
 export const streams: Stream[] = data.streams;
 export const testServer = new URLSearchParams(location.search).get("server") ?? `http://${location.hostname}:8090`;
 
-/** Which player opens it. "native" means the browser's own. */
-export function sourceOf(s: Stream): { url: string; kind: "hls" | "ts" | "native" } {
+export function mediaOf(s: Stream): Media {
   const url = s.clip ? `${testServer}/clips/${s.clip}` : (s.url ?? "").replace("{server}", testServer);
-  const path = new URL(url).pathname;
-  return { url, kind: path.endsWith(".m3u8") ? "hls" : path.endsWith(".ts") ? "ts" : "native" };
+  return { links: [{ url, kind: kindOf(url) }], live: s.live };
 }

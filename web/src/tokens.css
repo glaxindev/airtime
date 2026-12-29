@@ -1,0 +1,53 @@
+/* Generated from shared/tokens/tokens.json by generate.mjs. Do not edit. */
+@theme {
+  --color-black: #000;
+  --color-bg: #0b0c0e;
+  --color-surface: #15171a;
+  --color-raised: #1f2226;
+  --color-text: #f4f5f6;
+  --color-muted: #a4a9b0;
+  --color-brand: #2563ff;
+  --color-on-brand: #ffffff;
+  --color-brand-text: #7aa5ff;
+  --color-focus: #ffffff;
+  --color-focus-gap: #0b0c0e;
+  --color-live: #ff5a4f;
+  --color-on-live: #0b0c0e;
+  --radius-card: 12px;
+  --radius-panel: 20px;
+  --text-headline: 1.75rem;
+  --text-headline--line-height: 2.125rem;
+  --text-headline--font-weight: 600;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.375rem;
+  --text-body--font-weight: 500;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-small--font-weight: 400;
+  --duration-focus: 160ms;
+  --duration-launch: 320ms;
+  --duration-details: 280ms;
+  --duration-channel: 200ms;
+  --duration-panel: 220ms;
+  --duration-favourite: 160ms;
+  --duration-loading: 200ms;
+  --duration-buffering-after: 500ms;
+  --duration-preview-after: 1000ms;
+}
+:root[data-theme="light"] {
+  --color-bg: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-text: #14161a;
+  --color-muted: #565c66;
+  --color-brand: #2563ff;
+  --color-on-brand: #ffffff;
+  --color-brand-text: #2563ff;
+  --color-focus: #14161a;
+  --color-focus-gap: #ffffff;
+  --color-live: #ff5a4f;
+  --color-on-live: #0b0c0e;
+}
