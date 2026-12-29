@@ -1,0 +1,25 @@
+#EXTM3U x-tvg-url="http://guide.example.com/xml"
+#EXTINF:-1 tvg-id="harbor.example" tvg-chno="7" tvg-logo="http://img.example.com/a.png" group-title="News, World",Harbor News, Late
+http://tv.example.com/harbor.m3u8
+#EXTINF:0 tvg-name='Lantern Kids' group-title=Kids,
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Test)
+#EXTVLCOPT:http-referrer=http://ref.example.com/
+http://tv.example.com/lantern.ts
+
+#EXTINF:-1,Copper Cinema
+#EXTGRP:Movies
+http://tv.example.com/copper.ts|User-Agent=Airtime%20Test&Referer=http://ref.example.com
+#EXTINF:-1,Video page
+https://www.youtube.com/watch?v=abc
+#EXTINF:-1,Bad scheme
+javascript:alert(1)
+#EXTINF:-1 group-title="Films",The Long Bridge (2021)
+http://tv.example.com/movie/ana/pw/500001.mkv
+#EXTINF:-1 group-title="Shows",Tidal Garden S01 E02
+http://tv.example.com/series/ana/pw/90000112.mp4
+#EXTINF:-1 group-title="Shows",Tidal Garden S01E03
+http://tv.example.com/series/ana/pw/90000113.mp4
+#EXTINF:-1 tvg-logo="data:text/html,<b>",<b>Bold & Loud</b>
+rtsp://tv.example.com/bold
+http://tv.example.com/no-info/plain.ts
+#EXTINF:-1,Last without address

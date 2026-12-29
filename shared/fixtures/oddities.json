@@ -1,0 +1,13 @@
+{
+  "skipped": 2,
+  "items": [
+    { "type": "live", "name": "Harbor News, Late", "group": "News, World", "number": 7, "epgId": "harbor.example", "logo": "http://img.example.com/a.png", "url": "http://tv.example.com/harbor.m3u8" },
+    { "type": "live", "name": "Lantern Kids", "group": "Kids", "url": "http://tv.example.com/lantern.ts", "userAgent": "Mozilla/5.0 (Test)", "referrer": "http://ref.example.com/" },
+    { "type": "live", "name": "Copper Cinema", "group": "Movies", "url": "http://tv.example.com/copper.ts", "userAgent": "Airtime Test", "referrer": "http://ref.example.com" },
+    { "type": "movie", "name": "The Long Bridge (2021)", "group": "Films", "id": "500001", "url": "http://tv.example.com/movie/ana/pw/500001.mkv" },
+    { "type": "series", "name": "Tidal Garden", "group": "Shows", "season": 1, "episode": 2, "url": "http://tv.example.com/series/ana/pw/90000112.mp4" },
+    { "type": "series", "name": "Tidal Garden", "group": "Shows", "season": 1, "episode": 3, "url": "http://tv.example.com/series/ana/pw/90000113.mp4" },
+    { "type": "live", "name": "<b>Bold & Loud</b>", "url": "rtsp://tv.example.com/bold" },
+    { "type": "live", "name": "plain", "url": "http://tv.example.com/no-info/plain.ts" }
+  ]
+}

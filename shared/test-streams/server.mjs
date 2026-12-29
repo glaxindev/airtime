@@ -1,4 +1,4 @@
-// Local test server: endless live channels, clips with range support, and a connection counter.
+// Local test server: endless live channels, clips with range support, a connection counter and a mock Xtream provider.
 // Usage: node server.mjs [port]      Needs ffmpeg on the PATH and clips from generate.mjs.
 import { spawn } from "node:child_process";
 import { createReadStream, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { dirname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ACCOUNTS, handleXtream } from "./xtream.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] ?? 8090);
@@ -14,6 +15,7 @@ const TYPES = { ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", "
 
 // Live MPEG-TS connections. Real accounts often allow one, so "mostAtOnce" must stay at 1.
 const stats = { open: 0, mostAtOnce: 0, total: 0, log: [] };
+const playing = new Set();
 let failNext = 0; // set by /control?fail=N to test retries
 
 const hlsDir = join(here, "loops", "hls");
@@ -49,8 +51,20 @@ const server = createServer((req, res) => {
   if (url.pathname === "/stats") return void res.setHeader("Content-Type", "application/json").end(JSON.stringify(stats));
   if (url.pathname === "/control") {
     if (url.searchParams.has("fail")) failNext = Number(url.searchParams.get("fail"));
+    if (url.searchParams.has("drop")) for (const hangUp of [...playing]) hangUp(); // The server ends every live stream.
     if (url.searchParams.has("reset")) Object.assign(stats, { mostAtOnce: stats.open, total: 0, log: [] });
     return void res.end(`failNext=${failNext}\n`);
+  }
+  if (url.pathname === "/player_api.php" || url.pathname === "/get.php") return handleXtream(req, res, url);
+  // /live/USER/PASS/ID.ts plays one of the loops; movies and episodes play a clip.
+  const xtream = /^\/(live|movie|series)\/([^/]+)\/([^/]+)\/(\d+)\.(\w+)$/.exec(url.pathname);
+  if (xtream) {
+    const [, kind, user, pass, id, ext] = xtream;
+    const account = ACCOUNTS[decodeURIComponent(user)];
+    if (!account || decodeURIComponent(pass) !== (account.password ?? "demo")) return void res.writeHead(403).end();
+    if (kind !== "live") return sendFile(req, res, join(here, "bundle", "clips"), ext === "mkv" ? "subtitles.mkv" : "av1-aac.mp4");
+    if (ext === "m3u8") return void res.writeHead(302, { Location: "/live/northlight/index.m3u8" }).end();
+    url.pathname = `/live/${Object.keys(CHANNELS)[Number(id) % 3]}.ts`;
   }
   const live = /^\/live\/(\w+)\.ts$/.exec(url.pathname);
   if (live && CHANNELS[live[1]]) {
@@ -60,7 +74,9 @@ const server = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "video/mp2t", "Cache-Control": "no-store" });
     ff.stdout.pipe(res);
     let closed = false;
-    const close = () => { if (closed) return; closed = true; stats.open--; stats.log.push(`${live[1]} closed`); ff.kill(); res.destroy(); };
+    const hangUp = () => { ff.stdout.unpipe(res); res.end(); };
+    playing.add(hangUp);
+    const close = () => { if (closed) return; closed = true; playing.delete(hangUp); stats.open--; stats.log.push(`${live[1]} closed`); ff.kill(); res.destroy(); };
     res.on("close", close); ff.on("close", close);
     return;
   }

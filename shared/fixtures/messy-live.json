@@ -1,0 +1,11 @@
+[
+{"num":"1","name":"Harbor News","stream_id":"10001","category_id":1,"stream_icon":null,"epg_channel_id":""},
+{"num":null,"name":12345,"stream_id":10002,"category_id":null},
+{"num":3,"name":"Broken quote,"stream_id":10003,"category_id":"1"},
+{"name":"Lantern {Kids} \"Live\"","stream_id":10004,"category_id":"2","category_ids":[1,2]},
+{"num":5,"name":"No id here","category_id":"1"},
+"not a record", null, [], 7,
+{"num":6,"name":"Missing end","stream_id":10006,"category_id":"1",
+{"num":7,"name":"  Copper   Cinema ","stream_id":10007.0,"category_id":"1","is_adult":0},
+{"num":8,"name":"Caf\u00e9 M\u00fasica","stream_id":10008,"category_id":"1","direct_source":"http://example.com/x.ts"}
+]
