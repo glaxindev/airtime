@@ -1,10 +1,7 @@
 package app.airtime.check
 
-import app.airtime.design.Airtime
 import android.Manifest
 import android.content.Intent
-import android.graphics.Color
-import androidx.activity.SystemBarStyle
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -26,19 +23,19 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 import app.airtime.player.Phase
 import app.airtime.player.Media
-import app.airtime.design.AirtimeTheme
 import app.airtime.model.ItemType
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.unit.dp
-import androidx.activity.enableEdgeToEdge
 
 enum class Screen { List, Library, Player, Diagnostics }
 
 data class RemoteKey(val name: String, val code: Int, val scan: Int, val source: String, val held: Boolean)
 
-/** Test screens for both apps: test streams, a sample library, one player and hidden diagnostics. */
-abstract class CheckActivity(private val tv: Boolean, private val testServer: String, private val version: String, private val free: Boolean) : ComponentActivity() {
+/** Test screens: test streams, a sample library, one player and hidden diagnostics. */
+class CheckActivity : ComponentActivity() {
+    private val testServer = BuildConfig.TEST_SERVER
+    private val version by lazy { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+    private val free = true
     private lateinit var engine: PlayerEngine
     private lateinit var streams: List<Stream>
     private val settings by lazy { getSharedPreferences("proof", MODE_PRIVATE) }
@@ -59,7 +56,6 @@ abstract class CheckActivity(private val tv: Boolean, private val testServer: St
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!tv) enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         engine = PlayerEngine(this)
         streams = loadStreams(this)
         server = settings.getString("server", null) ?: testServer
@@ -72,8 +68,8 @@ abstract class CheckActivity(private val tv: Boolean, private val testServer: St
             }
         }
         setContent {
-            AirtimeTheme(tv) {
-                BoxWithConstraints(Modifier.fillMaxSize().background(Airtime.colors.bg).then(if (tv || screen == Screen.Player) Modifier else Modifier.safeDrawingPadding())) {
+            run {
+                BoxWithConstraints(Modifier.fillMaxSize().background(Airtime.colors.bg)) {
                     val wide = maxWidth >= 700.dp
                     when (screen) {
                         Screen.List -> StreamListScreen(
@@ -92,7 +88,7 @@ abstract class CheckActivity(private val tv: Boolean, private val testServer: St
                             val item = fromLibrary
                             val title = if (item == null) streams[current].name else library.items[item].name
                             val live = if (item == null) streams[current].live else library.items[item].type == ItemType.Live
-                            PlayerScreen(engine, title, now, live, wide, tv, onSwitch = { step ->
+                            PlayerScreen(engine, title, now, live, wide, true, onSwitch = { step ->
                                 if (item == null) play((current + step).mod(streams.size)) else playItem((item + step).mod(library.items.size))
                             })
                             BackHandler { engine.stop(); screen = if (item == null) Screen.List else Screen.Library }
@@ -112,7 +108,7 @@ abstract class CheckActivity(private val tv: Boolean, private val testServer: St
         openFrom(intent)
     }
 
-    /** `adb shell am start -n <app>/app.airtime.tv.MainActivity --es stream live-ts` opens one listed stream. */
+    /** `adb shell am start -n <app>/app.airtime.check.CheckActivity --es stream live-ts` opens one listed stream. */
     private fun openFrom(intent: Intent) {
         val index = streams.indexOfFirst { it.id == intent.getStringExtra("stream") }
         if (index >= 0) play(index)

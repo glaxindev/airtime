@@ -1,6 +1,5 @@
 package app.airtime.check
 
-import app.airtime.design.Airtime
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope

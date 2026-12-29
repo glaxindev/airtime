@@ -1,7 +1,7 @@
 package app.airtime.model
 
 import java.text.Normalizer
-import java.util.Base64
+import kotlin.io.encoding.Base64
 
 private val COUNTRY = Regex("""^\s*(?:\|[A-Z]{2,3}\||[A-Z]{2,3}\s*[:|])\s*""")
 private val MARKS = Regex("""\p{M}+""")
@@ -30,7 +30,7 @@ private val BASE64 = Regex("""^[A-Za-z0-9+/]+={0,2}$""")
 fun decodeTitle(text: String): String {
     if (text.isEmpty() || text.length % 4 != 0 || !BASE64.matches(text)) return text
     val decoded = try {
-        Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(Base64.getDecoder().decode(text))).toString()
+        Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(text))).toString()
     } catch (_: Exception) {
         return text
     }

@@ -3,12 +3,12 @@ package app.airtime.network
 import app.airtime.model.Account
 import app.airtime.model.Category
 import app.airtime.model.Details
-import app.airtime.model.Episode
 import app.airtime.model.Item
 import app.airtime.model.ItemType
 import app.airtime.model.Login
 import app.airtime.model.Problem
 import app.airtime.model.Programme
+import app.airtime.model.Series
 import app.airtime.model.SourceException
 import app.airtime.model.playerApi
 import app.airtime.model.readAccount
@@ -52,7 +52,7 @@ class XtreamClient(private val http: Http, private val server: String, private v
         }
     }
 
-    suspend fun episodes(seriesId: String): List<Episode> = readEpisodes(seriesId, one("get_series_info", "series_id" to seriesId))
+    suspend fun series(id: String): Series = one("get_series_info", "series_id" to id).let { Series(readDetails(it), readEpisodes(id, it)) }
     suspend fun movie(id: String): Details = readDetails(one("get_vod_info", "vod_id" to id))
     suspend fun nowAndNext(channelId: String, limit: Int = 4): List<Programme> = readProgrammes(one("get_short_epg", "stream_id" to channelId, "limit" to limit.toString()))
 

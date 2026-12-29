@@ -116,7 +116,7 @@ class LibraryCheck(context: Context, private val scope: CoroutineScope) {
     }
 
     suspend fun open(item: ItemRow): Playable? = try {
-        if (item.type == ItemType.Series) repo.episodes(sourceId, item).firstOrNull()?.let { repo.playable(sourceId, it) } else repo.playable(sourceId, item)
+        if (item.type == ItemType.Series) repo.series(sourceId, item).episodes.firstOrNull()?.let { repo.playable(sourceId, it) } else repo.playable(sourceId, item)
     } catch (_: SourceException) {
         null
     }

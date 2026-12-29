@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.airtime.design.Airtime
 import app.airtime.design.Focus
 import app.airtime.design.MinTouch
 import app.airtime.design.Radius

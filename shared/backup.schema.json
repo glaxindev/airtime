@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Airtime backup file",
-  "description": "One encrypted file that the TV, phone and web apps all read. data is AES-256-GCM of the content (UTF-8 JSON, see $defs.content) followed by the 16-byte tag. The additional authenticated data is the text airtime-backup:1. The key is PBKDF2-HMAC-SHA256 of the passphrase (UTF-8).",
+  "description": "One encrypted file that the TV and web apps both read. data is AES-256-GCM of the content (UTF-8 JSON, see $defs.content) followed by the 16-byte tag. The additional authenticated data is the text airtime-backup:1. The key is PBKDF2-HMAC-SHA256 of the passphrase (UTF-8).",
   "type": "object",
   "required": ["format", "version", "kdf", "cipher", "nonce", "data"],
   "properties": {
@@ -36,10 +36,12 @@
             "properties": {
               "kind": { "enum": ["xtream", "m3u", "free"] },
               "name": { "type": "string" },
+              "holdNew": { "type": "boolean", "description": "New channels wait in the New tray" },
               "server": { "type": "string" }, "username": { "type": "string" }, "password": { "type": "string" }, "link": { "type": "string" },
               "favourites": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/key" }, { "properties": { "name": { "type": "string" }, "position": { "type": "integer" } } }] } },
               "progress": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/key" }, { "properties": { "episodeId": { "type": "string" }, "seconds": { "type": "integer" }, "length": { "type": "integer" }, "watched": { "type": "boolean" }, "updated": { "type": "integer" } } }] } },
-              "categories": { "type": "array", "items": { "type": "object", "required": ["type", "id"], "properties": { "type": { "enum": ["live", "movie", "series"] }, "id": { "type": "string" }, "hidden": { "type": "boolean" }, "pinned": { "type": "boolean" }, "position": { "type": "integer" } } } }
+              "categories": { "type": "array", "items": { "type": "object", "required": ["type", "id"], "properties": { "type": { "enum": ["live", "movie", "series"] }, "id": { "type": "string" }, "hidden": { "type": "boolean" }, "pinned": { "type": "boolean" }, "position": { "type": "integer" } } } },
+              "hidden": { "type": "array", "items": { "$ref": "#/$defs/key" } }
             }
           }
         }

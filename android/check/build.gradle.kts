@@ -3,12 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Screens for testing playback and importing on both apps. The designed screens replace them in Phases 4 and 5.
+// Test streams and the device report, in an activity of their own. Release builds can leave the module out.
 android {
     namespace = "app.airtime.check"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
-    defaultConfig { minSdk = 24 }
-    buildFeatures { compose = true }
+    defaultConfig {
+        minSdk = 24
+        buildConfigField("String", "TEST_SERVER", "\"${providers.gradleProperty("airtime.testServer").get()}\"")
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

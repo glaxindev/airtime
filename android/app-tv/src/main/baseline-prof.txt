@@ -1,0 +1,7 @@
+HSPLapp/airtime/design/**->**(**)**
+HSPLapp/airtime/tv/**->**(**)**
+HSPLapp/airtime/library/**->**(**)**
+HSPLapp/airtime/database/**->**(**)**
+HSPLapp/airtime/model/**->**(**)**
+HSPLcoil3/**->**(**)**
+Lapp/airtime/**;

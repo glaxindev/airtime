@@ -45,7 +45,9 @@ data class Episode(
 
 data class Programme(val title: String, val description: String, val start: Long, val end: Long)
 
-data class Details(val plot: String?, val genre: String?, val released: String?, val seconds: Int?, val rating: Double?, val cast: String?)
+data class Details(val plot: String?, val genre: String?, val released: String?, val seconds: Int?, val rating: Double?, val cast: String?, val backdrop: String? = null)
+
+data class Series(val details: Details, val episodes: List<Episode>)
 
 enum class AccountStatus { Active, Expired, Banned, Disabled }
 

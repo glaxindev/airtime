@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.input.pointer.pointerInput
 import app.airtime.model.Cause
 import app.airtime.model.explain
-import app.airtime.design.Airtime
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable

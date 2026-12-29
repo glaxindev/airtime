@@ -1,3 +1,269 @@
 <resources>
     <string name="app_name">Airtime</string>
+
+    <!-- Pages -->
+    <string name="home">Home</string>
+    <string name="live">Live</string>
+    <string name="movies">Movies</string>
+    <string name="series">Series</string>
+    <string name="movie">Movie</string>
+    <string name="search">Search</string>
+    <string name="sources">Sources</string>
+    <string name="settings">Settings</string>
+
+    <!-- Shared -->
+    <string name="play">Play</string>
+    <string name="favourite">Favourite</string>
+    <string name="in_favourites">In favourites</string>
+    <string name="add_favourite">Add to favourites</string>
+    <string name="remove_favourite">Remove from favourites</string>
+    <string name="hide_channel">Hide this channel</string>
+    <string name="try_again">Try again</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="chosen">Chosen</string>
+    <string name="just_now">just now</string>
+    <string name="from_to">%1$s to %2$s</string>
+    <string name="up_next">Up next:</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="cannot_load">This list could not be loaded</string>
+    <string name="nothing_here">Nothing here yet</string>
+    <string name="nothing_here_text">The source sent an empty list. It may be filled later.</string>
+    <string name="loaded">%1$,d loaded so far</string>
+
+    <!-- Sources -->
+    <string name="sources_text">Choose where to watch from. Each source keeps its own favourites.</string>
+    <string name="launch">Launch</string>
+    <string name="add_source">Add source</string>
+    <string name="add_source_text">A provider login or a playlist</string>
+    <string name="kind_xtream">Provider login</string>
+    <string name="kind_playlist">Playlist</string>
+    <string name="kind_free">Built in</string>
+    <string name="free_channels">Free channels</string>
+    <string name="free_text">Public channels from around the world. Some may be offline or not available in your region.</string>
+    <string name="expires">Active until %1$s</string>
+    <string name="never_expires">No end date</string>
+    <plurals name="connections">
+        <item quantity="one">%d stream at a time</item>
+        <item quantity="other">%d streams at a time</item>
+    </plurals>
+    <string name="updated">Updated %1$s</string>
+    <string name="never_updated">Not loaded yet</string>
+    <string name="not_encrypted">Not encrypted</string>
+    <string name="auto_launch">Open my last source automatically</string>
+    <string name="hold_hint">Hold OK for more options</string>
+    <string name="edit">Edit</string>
+    <string name="remove">Remove</string>
+    <string name="keep">Keep it</string>
+    <string name="remove_question">Remove %1$s?</string>
+    <string name="remove_text">Its favourites and watch history on this TV are deleted too. Your account with the provider does not change.</string>
+
+    <!-- Home -->
+    <string name="favourite_channels">Favourite channels</string>
+    <string name="favourites">Favourites</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="on_now">On now</string>
+    <string name="recently_added">Recently added</string>
+    <string name="categories">Categories</string>
+    <string name="all_movies">All movies</string>
+    <string name="all_series">All series</string>
+
+    <!-- Live -->
+    <string name="recent">Recent</string>
+    <string name="all_channels">All channels</string>
+    <string name="new_channels">New</string>
+    <string name="new_text">These channels arrived with the last update. Add them all, or hold OK on one of them.</string>
+    <string name="accept_all">Add all to my channels</string>
+    <string name="accept_new">Add to my channels</string>
+    <string name="channel_number">Channel %1$d</string>
+    <string name="not_in_list">Not in this source now</string>
+    <string name="no_favourites">No favourites yet</string>
+    <string name="no_favourites_text">Hold OK on something you like, then choose Add to favourites.</string>
+    <string name="no_recent">Nothing watched yet</string>
+    <string name="no_recent_text">What you watch shows up here.</string>
+    <string name="old_list">Showing the last saved list. %1$s</string>
+    <string name="pin">Move to the top</string>
+    <string name="unpin">Put back in its place</string>
+    <string name="hide_category">Hide this category</string>
+
+    <!-- Player -->
+    <string name="pause">Pause</string>
+    <string name="subtitles">Subtitles</string>
+    <string name="audio">Sound</string>
+    <string name="more_options">More options</string>
+    <string name="next_episode">Next episode</string>
+    <string name="season_episode">Season %1$d, episode %2$d</string>
+    <string name="press_ok_next">Press OK for the next episode</string>
+    <string name="reconnecting">Connecting again</string>
+    <string name="no_audio">This stream has one sound track.</string>
+    <string name="no_subtitles">This stream has no subtitles.</string>
+    <string name="close">Close</string>
+    <string name="open">Open</string>
+    <string name="cancel">Cancel</string>
+    <string name="picture_size">Picture size</string>
+    <string name="fit_whole">Whole picture</string>
+    <string name="fit_zoom">Fill the screen</string>
+    <string name="fit_stretch">Stretch</string>
+    <string name="quality">Quality</string>
+    <string name="automatic">Automatic</string>
+    <string name="no_programme">No programme details</string>
+    <string name="no_programme_text">This channel does not say what is on.</string>
+    <string name="other_player">Open in another player</string>
+    <string name="other_player_text">This passes the stream link to the other app. The link may contain your username and password.</string>
+    <string name="no_other_player">No other player found</string>
+    <string name="no_other_player_text">Install a video player on this TV first, then try again.</string>
+
+    <!-- Playback help -->
+    <string name="help_offline">This TV is not connected to the internet</string>
+    <string name="help_offline_text">Check the connection. Playback starts again by itself when it returns.</string>
+    <string name="help_expired">Your account has expired</string>
+    <string name="help_expired_text">Renew it with your provider, then open the source again.</string>
+    <string name="help_format">This TV cannot play this format</string>
+    <string name="help_format_text">Another player may have its own decoder for it.</string>
+    <string name="help_limit">Another device is likely using your account</string>
+    <string name="help_limit_text">Your provider limits how many streams run at once. Stop the other one, wait a few seconds, then try again.</string>
+    <string name="help_region">This is likely not available in your region</string>
+    <string name="help_region_text">The server refused to send it. Other channels may still work.</string>
+    <string name="help_channel">This channel is likely offline</string>
+    <string name="help_channel_text">Airtime tried several times and the server sent no picture.</string>
+    <string name="help_title">This is likely not available right now</string>
+    <string name="help_title_text">Airtime tried several times and the server sent no picture.</string>
+    <string name="help_zap">Up and Down still change the channel.</string>
+    <string name="network_settings">Network settings</string>
+    <string name="go_sources">Go to Sources</string>
+    <string name="choose_channel">Choose another channel</string>
+
+    <!-- Movies, series and search -->
+    <plurals name="seasons">
+        <item quantity="one">%d season</item>
+        <item quantity="other">%d seasons</item>
+    </plurals>
+    <string name="with_cast">With %1$s</string>
+    <string name="time_left">%1$s left</string>
+    <string name="play_episode">Play season %1$d, episode %2$d</string>
+    <string name="resume">Resume</string>
+    <string name="from_start">From the start</string>
+    <string name="watched">Watched</string>
+    <string name="not_watched">Not watched</string>
+    <string name="no_episodes">This series has no episodes yet.</string>
+    <string name="season">Season %1$d</string>
+    <string name="episodes">Episodes</string>
+    <string name="episode">Episode %1$d</string>
+    <string name="channels">Channels</string>
+    <string name="search_hint">Search channels, movies and series</string>
+    <string name="search_text">Press OK to type.</string>
+    <string name="search_none">Nothing found for “%1$s”</string>
+    <string name="search_none_text">Try fewer letters or another spelling.</string>
+    <string name="search_loading">Movies and series are still loading.</string>
+
+    <!-- Problems with a source -->
+    <string name="problem_login">The username or password is not right.</string>
+    <string name="problem_expired">This account has expired. Renew it with your provider.</string>
+    <string name="problem_banned">The provider has blocked this account. Ask them why.</string>
+    <string name="problem_disabled">The provider has turned this account off.</string>
+    <string name="problem_refused">The server refused the request.</string>
+    <string name="problem_busy">The server is busy. Wait a minute, then try again.</string>
+    <string name="problem_not_found">Nothing was found at this address.</string>
+    <string name="problem_server">The server has a problem. Try again later.</string>
+    <string name="problem_unreachable">The server cannot be reached. Check the address and your connection.</string>
+    <string name="problem_timeout">The server took too long to answer.</string>
+    <string name="problem_offline">This TV is not connected to the internet.</string>
+    <string name="problem_certificate">The server\'s security certificate is not valid, so Airtime did not connect.</string>
+    <string name="problem_kind">This address does not answer like a provider or a playlist.</string>
+    <string name="problem_large">The list is too large to read.</string>
+    <string name="problem_empty">The list has no channels in it.</string>
+    <!-- Add source -->
+    <string name="edit_source">Edit source</string>
+    <string name="way_link">Playlist link</string>
+    <string name="way_file">Playlist file</string>
+    <string name="way_file_text">Choose an .m3u file on this TV or a USB drive. Airtime keeps its own copy.</string>
+    <string name="way_phone">Use your phone</string>
+    <string name="way_phone_text">Type on your phone instead. Press OK to show a code to scan.</string>
+    <string name="server_address">Server address</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="playlist_link">Playlist link</string>
+    <string name="source_name">Name, if you like</string>
+    <string name="choose_file">Choose a file</string>
+    <string name="save">Save</string>
+    <string name="checking">Checking the source</string>
+    <string name="fill_fields">Fill in every field first. Only the name can stay empty.</string>
+    <string name="found_login">This link holds a provider login, so it was filled in as one. That also brings movies and series.</string>
+    <string name="not_encrypted_text">Not encrypted. Others on your network could read this login. Use an https address if your provider has one.</string>
+    <string name="edit_text">Favourites and progress stay. Airtime finds their channels again at the new address.</string>
+    <string name="source_ready">%1$s is ready</string>
+    <string name="source_saved">%1$s is saved</string>
+    <string name="source_ready_text">Everything was read without problems.</string>
+
+    <!-- Phone setup and backup -->
+    <string name="phone_title">Scan with your phone</string>
+    <string name="phone_text">Your phone and this TV must be on the same network. The code works once, for five minutes.</string>
+    <string name="phone_address">Or open this address in a browser</string>
+    <string name="phone_code">and type this code</string>
+    <string name="phone_connected">Continue on your phone</string>
+    <string name="phone_connected_text">What you send shows up here first, so you can check it.</string>
+    <string name="qr_label">Code to scan with your phone</string>
+    <string name="type_here">Type on the TV</string>
+    <string name="new_code">New code</string>
+    <string name="code_over">This code has ended</string>
+    <string name="code_over_text">Make a new one when your phone is ready.</string>
+    <string name="phone_offline">This TV is not on a home network</string>
+    <string name="phone_offline_text">Connect it to the same Wi-Fi as your phone, or type the details here.</string>
+    <string name="local_refused">Airtime may not reach your phone</string>
+    <string name="local_refused_text">Android asks before an app talks to devices at home. Allow it in the TV\'s settings, or type the details here.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="allow">Allow</string>
+    <string name="refuse">Do not allow</string>
+    <string name="phone_add">Add this source?</string>
+    <string name="phone_add_text">Sent by your phone. Airtime checks it before saving.</string>
+    <string name="phone_backup">Send a backup to your phone?</string>
+    <string name="phone_backup_text">It holds every source on this TV with its login, protected by the passphrase you chose.</string>
+    <string name="phone_restore">Restore this backup?</string>
+    <string name="phone_restore_text">Its sources, favourites and progress are added to what is on this TV.</string>
+    <string name="restored">Your backup is restored</string>
+    <string name="restored_text">Sources, favourites and progress are back.</string>
+    <string name="wrong_passphrase">The passphrase is not right for this file.</string>
+    <string name="not_backup">This is not an Airtime backup.</string>
+
+    <!-- Settings -->
+    <string name="general">General</string>
+    <string name="this_source">This source</string>
+    <string name="hidden_channels">Hidden channels</string>
+    <string name="backup">Backup</string>
+    <string name="about">About</string>
+    <string name="auto_launch_text">Starts on Home instead of Sources.</string>
+    <string name="preview">Preview channels</string>
+    <string name="preview_text">Plays the channel you rest on in Live, without sound. It uses your one stream.</string>
+    <string name="less_motion">Less motion</string>
+    <string name="less_motion_text">Plain fades instead of movement.</string>
+    <string name="refresh">Refresh now</string>
+    <string name="refresh_text">Also happens by itself after half a day.</string>
+    <string name="cannot_load_short">Could not refresh</string>
+    <string name="hold_new">Collect new channels first</string>
+    <string name="hold_new_text">Channels your provider adds wait under New until you accept them.</string>
+    <string name="edit_row_text">Name, address and login</string>
+    <string name="remove_row_text">Takes it off this TV</string>
+    <string name="categories_text">OK shows or hides a category. Hold OK to move it.</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="no_hidden">No hidden channels</string>
+    <string name="no_hidden_text">Hold OK on a channel to hide it. It can be brought back here.</string>
+    <string name="show_again">Show again</string>
+    <string name="save_backup">Save a backup</string>
+    <string name="save_backup_text">Send one protected file to your phone or computer.</string>
+    <string name="restore_backup">Restore a backup</string>
+    <string name="restore_backup_text">Bring back sources, favourites and progress from your phone or computer.</string>
+    <string name="version">Airtime %1$s</string>
+    <string name="about_text">A free player for your own sources. It comes with no channels from paid providers. Free software under the GPL 3.0 licence.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_row">No account, no ads, no tracking</string>
+    <string name="privacy_text">Airtime talks only to the sources you add, and to the Free channels list if you use it. Logins are encrypted on this TV, stay out of cloud backups, and are never written to logs.</string>
+    <string name="free_row">Where the public list comes from</string>
+    <string name="free_credit">The list is made by the Free-TV project on GitHub (Free-TV/IPTV). It links to channels that their broadcasters stream in public. Airtime does not host or check them. You can remove the card on Sources by holding OK.</string>
+    <string name="licences">Licences</string>
+    <string name="licences_row">The open work Airtime is built on</string>
+    <string name="licences_text">Inter by Rasmus Andersson, SIL Open Font License 1.1.\n\nLucide icons, ISC License.\n\nAndroidX, Media3, Kotlin, OkHttp, Ktor, Coil and ZXing, Apache License 2.0.\n\nnoble-ciphers and noble-hashes by Paul Miller, MIT License.</string>
+    <string name="device_check">Device check</string>
+    <string name="device_check_text">Test streams, formats and remote keys. Only in test builds.</string>
 </resources>

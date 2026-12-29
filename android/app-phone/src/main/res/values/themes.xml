@@ -1,7 +1,0 @@
-<resources>
-    <color name="bg">#0B0C0E</color>
-    <style name="Theme.Airtime" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:colorBackground">@color/bg</item>
-    </style>
-</resources>

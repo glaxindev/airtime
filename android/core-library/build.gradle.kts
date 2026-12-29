@@ -16,6 +16,8 @@ android {
 dependencies {
     api(project(":core-database"))
     api(project(":core-network"))
+    api(libs.paging.runtime)
+    implementation(libs.datastore.preferences)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }

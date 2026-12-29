@@ -1,0 +1,5 @@
+<resources>
+    <string name="airtime">Airtime</string>
+    <string name="not_in_source">Not in this source now</string>
+    <string name="watched">Watched</string>
+</resources>

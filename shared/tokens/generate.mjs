@@ -21,6 +21,7 @@ package app.airtime.design
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -29,12 +30,12 @@ data class AirtimeColors(
 ${colors.map((c) => `    val ${camel(c)}: Color,`).join("\n")}
 )
 
-${Object.entries(t.color).map(([name, c]) => `val ${pascal(name)}Colors = AirtimeColors(\n${colors.map((k) => `    ${camel(k)} = Color(0xFF${c[k].slice(1)}),`).join("\n")}\n)`).join("\n\n")}
+${Object.entries({ dark: t.color.dark }).map(([name, c]) => `val ${pascal(name)}Colors = AirtimeColors(\n${colors.map((k) => `    ${camel(k)} = Color(0xFF${c[k].slice(1)}),`).join("\n")}\n)`).join("\n\n")}
 
-data class TypeSize(val size: androidx.compose.ui.unit.TextUnit, val line: androidx.compose.ui.unit.TextUnit, val weight: Int)
-data class TypeScale(val headline: TypeSize, val title: TypeSize, val body: TypeSize, val small: TypeSize)
+/** [spacing] is in em. */
+data class TypeSize(val size: TextUnit, val line: TextUnit, val weight: Int, val spacing: Float)
 
-${Object.entries(t.type).map(([name, s]) => `val ${pascal(name)}Type = TypeScale(\n${Object.entries(s).map(([k, [size, line, weight]]) => `    ${k} = TypeSize(${size}.sp, ${line}.sp, ${weight}),`).join("\n")}\n)`).join("\n\n")}
+${Object.entries({ tv: t.type.tv }).map(([name, s]) => `object ${pascal(name)}Type {\n${Object.entries(s).map(([k, [size, line, weight, spacing]]) => `    val ${k} = TypeSize(${size}.sp, ${line}.sp, ${weight}, ${spacing}f)`).join("\n")}\n}`).join("\n\n")}
 
 object Radius {
 ${Object.entries(t.radius).map(([k, v]) => `    val ${k} = ${v}.dp`).join("\n")}
@@ -55,7 +56,9 @@ ${Object.entries(t.motion).map(([k, v]) => `    const val ${camel(k)} = ${v}`).j
 }
 
 object Focus {
-    const val scale = ${t.focus.scale}f
+    const val card = ${t.focus.scale}f
+    const val button = ${t.focus.button}f
+    const val item = ${t.focus.item}f
     val ring = ${t.focus.ring}.dp
 }
 
@@ -68,7 +71,7 @@ const css = `/* ${note} */
   --color-black: #000;
 ${vars(t.color.dark, "  ")}
 ${Object.entries(t.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`).join("\n")}
-${Object.entries(t.type.phone).map(([k, [size, line, weight]]) => `  --text-${k}: ${size / 16}rem;\n  --text-${k}--line-height: ${line / 16}rem;\n  --text-${k}--font-weight: ${weight};`).join("\n")}
+${Object.entries(t.type.web).map(([k, [size, line, weight, spacing]]) => `  --text-${k}: ${size / 16}rem;\n  --text-${k}--line-height: ${line / 16}rem;\n  --text-${k}--font-weight: ${weight};\n  --text-${k}--letter-spacing: ${spacing}em;`).join("\n")}
 ${Object.entries(t.motion).map(([k, v]) => `  --duration-${k}: ${v}ms;`).join("\n")}
 }
 :root[data-theme="light"] {

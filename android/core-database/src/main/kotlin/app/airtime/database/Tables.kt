@@ -34,6 +34,8 @@ class SourceRow(
     val formats: String = "",
     val lastCategory: String? = null,
     val lastChannel: String? = null,
+    /** New channels wait in the New tray after a refresh, until the user adds them. */
+    val holdNew: Boolean = false,
 )
 
 /**
@@ -57,7 +59,7 @@ data class CategoryRow(val libraryId: Long, val id: String, val name: String, va
 
 @Entity(
     tableName = "item",
-    indices = [Index("libraryId", "categoryId", "position"), Index("libraryId", "position"), Index("libraryId", "providerId"), Index("libraryId", "cleanName")],
+    indices = [Index("libraryId", "categoryId", "position"), Index("libraryId", "position"), Index("libraryId", "providerId"), Index("libraryId", "cleanName"), Index("libraryId", "added")],
 )
 data class ItemRow(
     @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "rowid") val rowId: Long = 0,
@@ -111,6 +113,9 @@ data class RecentRow(@Embedded val key: ItemKey, val cleanName: String, val watc
 
 @Entity(tableName = "hidden_item", primaryKeys = ["sourceId", "type", "providerId"])
 data class HiddenItemRow(@Embedded val key: ItemKey, val cleanName: String)
+
+@Entity(tableName = "new_item", primaryKeys = ["sourceId", "type", "providerId"])
+data class NewItemRow(@Embedded val key: ItemKey)
 
 /** [hidden] null means the default: adult categories start hidden. */
 @Entity(tableName = "category_choice", primaryKeys = ["sourceId", "type", "categoryId"])

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "19f81d3420335e1bec025b3c14fabdd3",
+    "identityHash": "ade74c8dddd7162f3cf5491547b40998",
     "entities": [
       {
         "tableName": "source",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, `secret` BLOB, `position` INTEGER NOT NULL, `lastRefresh` INTEGER, `problem` TEXT, `status` TEXT, `expires` INTEGER, `maxConnections` INTEGER, `activeConnections` INTEGER, `formats` TEXT NOT NULL, `lastCategory` TEXT, `lastChannel` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `name` TEXT NOT NULL, `address` TEXT NOT NULL, `secret` BLOB, `position` INTEGER NOT NULL, `lastRefresh` INTEGER, `problem` TEXT, `status` TEXT, `expires` INTEGER, `maxConnections` INTEGER, `activeConnections` INTEGER, `formats` TEXT NOT NULL, `lastCategory` TEXT, `lastChannel` TEXT, `holdNew` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -88,6 +88,12 @@
             "fieldPath": "lastChannel",
             "columnName": "lastChannel",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "holdNew",
+            "columnName": "holdNew",
+            "affinity": "INTEGER",
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -362,6 +368,16 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_item_libraryId_cleanName` ON `${TABLE_NAME}` (`libraryId`, `cleanName`)"
+          },
+          {
+            "name": "index_item_libraryId_added",
+            "unique": false,
+            "columnNames": [
+              "libraryId",
+              "added"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_item_libraryId_added` ON `${TABLE_NAME}` (`libraryId`, `added`)"
           }
         ]
       },
@@ -683,6 +699,38 @@
         }
       },
       {
+        "tableName": "new_item",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sourceId` INTEGER NOT NULL, `type` TEXT NOT NULL, `providerId` TEXT NOT NULL, PRIMARY KEY(`sourceId`, `type`, `providerId`))",
+        "fields": [
+          {
+            "fieldPath": "key.sourceId",
+            "columnName": "sourceId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key.type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "key.providerId",
+            "columnName": "providerId",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sourceId",
+            "type",
+            "providerId"
+          ]
+        }
+      },
+      {
         "tableName": "category_choice",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sourceId` INTEGER NOT NULL, `type` TEXT NOT NULL, `categoryId` TEXT NOT NULL, `hidden` INTEGER, `pinned` INTEGER NOT NULL, `position` INTEGER, PRIMARY KEY(`sourceId`, `type`, `categoryId`))",
         "fields": [
@@ -733,7 +781,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '19f81d3420335e1bec025b3c14fabdd3')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ade74c8dddd7162f3cf5491547b40998')"
     ]
   }
 }

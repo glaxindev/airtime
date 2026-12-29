@@ -77,7 +77,12 @@ fun readEpisodes(seriesId: String, root: JsonObject): List<Episode> {
 
 fun readDetails(root: JsonObject): Details {
     val i = root.obj("info")
-    return Details(i?.text("plot", "description"), i?.text("genre"), i?.text("releasedate", "releaseDate", "release_date"), i?.int("duration_secs"), i?.decimal("rating"), i?.text("cast", "actors"))
+    // A list, a list of one, or a plain link, depending on the panel.
+    val backdrop = when (val b = i?.get("backdrop_path")) { is JsonArray -> (b.firstOrNull() as? JsonPrimitive)?.contentOrNull; is JsonPrimitive -> b.contentOrNull; else -> null }
+    return Details(
+        i?.text("plot", "description"), i?.text("genre"), i?.text("releasedate", "releaseDate", "release_date"), i?.int("duration_secs"), i?.decimal("rating"), i?.text("cast", "actors"),
+        webLink(backdrop),
+    )
 }
 
 fun readProgrammes(root: JsonObject): List<Programme> = root["epg_listings"].records().mapNotNull { o ->

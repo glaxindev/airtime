@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
@@ -23,7 +24,9 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -65,6 +68,10 @@ data class PlaybackInfo(
     val subtitleTracks: List<String> = emptyList(),
     /** -1 means off. */
     val subtitleTrack: Int = -1,
+    /** Picture heights to choose from, largest first. Empty when the stream has one size. */
+    val qualities: List<Int> = emptyList(),
+    /** Null means the player chooses by itself. */
+    val quality: Int? = null,
     /** Tracks this device cannot play, so a missing picture or missing sound is explained. */
     val unsupported: List<String> = emptyList(),
     val error: String? = null,
@@ -74,16 +81,22 @@ data class PlaybackInfo(
 )
 
 /** The same stream in one or more formats, best first. */
-data class Media(val links: List<String>, val live: Boolean = false, val userAgent: String? = null, val referrer: String? = null)
+data class Media(val links: List<String>, val live: Boolean = false, val userAgent: String? = null, val referrer: String? = null, val startMs: Long = 0)
 
-/** One reusable player. The previous stream is always stopped before the next one opens. */
+/**
+ * [sound] may change the sound on its way to the speakers. It is empty today, so sound still passes through untouched to a soundbar.
+ * One reusable player. The previous stream is always stopped before the next one opens. */
 @OptIn(UnstableApi::class)
-class PlayerEngine(context: Context) {
+class PlayerEngine(context: Context, sound: List<AudioProcessor> = emptyList()) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _info = MutableStateFlow(PlaybackInfo())
     val info: StateFlow<PlaybackInfo> = _info.asStateFlow()
     private val _cues = MutableStateFlow(CueGroup.EMPTY_TIME_ZERO)
     val cues: StateFlow<CueGroup> = _cues.asStateFlow()
+
+    /** Subtitles from outside the stream, added while it plays. They replace the stream's own until set to null. */
+    var extraCues: CueGroup? = null
+        set(value) { field = value; _cues.value = value ?: player.currentCues }
 
     private var requestedAt = 0L
     private var hasPicture = false
@@ -121,7 +134,11 @@ class PlayerEngine(context: Context) {
     val player: ExoPlayer = ExoPlayer.Builder(
         context,
         // Device decoders and passthrough first, then FFmpeg for sound the device cannot handle.
-        DefaultRenderersFactory(context)
+        object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                if (sound.isEmpty()) super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                else DefaultAudioSink.Builder(context).setAudioProcessors(sound.toTypedArray()).build()
+        }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
             .setMediaCodecSelector { type, secure, tunneling ->
@@ -164,10 +181,28 @@ class PlayerEngine(context: Context) {
         _info.value = PlaybackInfo(phase = Phase.Loading)
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverrides()
+            .setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).setMinVideoSize(0, 0)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
-        open(0)
+        extraCues = null
+        open(0, if (media.startMs > 0) media.startMs else C.TIME_UNSET)
     }
+
+    /** Off for the small preview, which never makes a sound. */
+    var muted: Boolean
+        get() = player.volume == 0f
+        set(value) {
+            player.volume = if (value) 0f else 1f
+            // Other apps go quiet for the player, but not for a silent preview.
+            player.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), !value)
+        }
+
+    val positionMs get() = player.currentPosition.coerceAtLeast(0)
+    val lengthMs get() = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
+
+    /** Moves within a film. Several quick presses add up, because each starts from the last target. */
+    fun seekBy(ms: Long) = seekTo(positionMs + ms)
+    fun seekTo(ms: Long) = player.seekTo(ms.coerceIn(0, maxOf(0, lengthMs - 1_000)))
 
     private fun open(waitMs: Long, positionMs: Long = C.TIME_UNSET) {
         val url = media!!.links[link]
@@ -244,6 +279,23 @@ class PlayerEngine(context: Context) {
         }
     }
 
+    fun chooseAudio(index: Int) { player.currentTracks.playable(C.TRACK_TYPE_AUDIO).getOrNull(index)?.let { select(it, C.TRACK_TYPE_AUDIO) } }
+
+    /** -1 turns subtitles off. */
+    fun chooseSubtitles(index: Int) {
+        val group = player.currentTracks.playable(C.TRACK_TYPE_TEXT).getOrNull(index)
+        if (group != null) return select(group, C.TRACK_TYPE_TEXT)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+        _info.update { it.copy(subtitleTrack = -1) }
+    }
+
+    /** Null lets the player follow the connection's speed. */
+    fun chooseQuality(height: Int?) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(Int.MAX_VALUE, height ?: Int.MAX_VALUE).setMinVideoSize(0, height ?: 0).build()
+        _info.update { it.copy(quality = height) }
+    }
+
     private fun select(group: Tracks.Group, type: Int) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(type, false)
@@ -280,7 +332,7 @@ class PlayerEngine(context: Context) {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = updatePhase()
-        override fun onCues(cueGroup: CueGroup) { _cues.value = cueGroup }
+        override fun onCues(cueGroup: CueGroup) { if (extraCues == null) _cues.value = cueGroup }
 
         override fun onRenderedFirstFrame() {
             if (hasPicture) return
@@ -293,7 +345,9 @@ class PlayerEngine(context: Context) {
             val audio = tracks.playable(C.TRACK_TYPE_AUDIO)
             val text = tracks.playable(C.TRACK_TYPE_TEXT)
             _info.update { old ->
+                val heights = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }.flatMap { g -> (0 until g.length).filter { g.isTrackSupported(it) }.map { g.getTrackFormat(it).height } }.filter { it > 0 }.distinct().sortedDescending()
                 old.copy(
+                    qualities = if (heights.size > 1) heights else emptyList(),
                     audioTracks = audio.map { it.getTrackFormat(0).trackName() },
                     audioTrack = audio.indexOfFirst { it.isSelected },
                     subtitleTracks = text.map { it.getTrackFormat(0).trackName() },

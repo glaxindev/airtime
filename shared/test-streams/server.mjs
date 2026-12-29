@@ -11,7 +11,7 @@ import { ACCOUNTS, handleXtream } from "./xtream.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.argv[2] ?? 8090);
 const CHANNELS = { harbor: "harbor.mkv", lantern: "lantern.mkv", surround: "surround.mkv" };
-const TYPES = { ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".mp4": "video/mp4", ".mkv": "video/x-matroska", ".webm": "video/webm", ".json": "application/json" };
+const TYPES = { ".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".mp4": "video/mp4", ".mkv": "video/x-matroska", ".webm": "video/webm", ".json": "application/json", ".jpg": "image/jpeg" };
 
 // Live MPEG-TS connections. Real accounts often allow one, so "mostAtOnce" must stay at 1.
 const stats = { open: 0, mostAtOnce: 0, total: 0, log: [] };
@@ -62,6 +62,7 @@ const server = createServer((req, res) => {
     const [, kind, user, pass, id, ext] = xtream;
     const account = ACCOUNTS[decodeURIComponent(user)];
     if (!account || decodeURIComponent(pass) !== (account.password ?? "demo")) return void res.writeHead(403).end();
+    if (account.active && account.active >= (account.max ?? 1)) return void res.writeHead(403).end(); // Every stream is taken.
     if (kind !== "live") return sendFile(req, res, join(here, "bundle", "clips"), ext === "mkv" ? "subtitles.mkv" : "av1-aac.mp4");
     if (ext === "m3u8") return void res.writeHead(302, { Location: "/live/northlight/index.m3u8" }).end();
     url.pathname = `/live/${Object.keys(CHANNELS)[Number(id) % 3]}.ts`;
@@ -81,6 +82,7 @@ const server = createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith("/live/northlight/")) return sendFile(req, res, hlsDir, url.pathname.slice("/live/northlight/".length));
+  if (url.pathname.startsWith("/art/")) return sendFile(req, res, join(here, "..", "..", "docs", "design", "art"), url.pathname.slice(5));
   if (url.pathname.startsWith("/clips/")) return sendFile(req, res, join(here, "bundle", "clips"), url.pathname.slice(7));
   res.writeHead(404).end();
 });

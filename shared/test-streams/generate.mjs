@@ -10,7 +10,7 @@ const force = process.argv.includes("--force");
 mkdirSync(join(here, "bundle", "clips"), { recursive: true });
 mkdirSync(join(here, "loops"), { recursive: true });
 
-const FONT = "../fonts/Figtree-SemiBold.ttf"; // relative: a Windows drive colon breaks drawtext
+const FONT = "../fonts/Inter-SemiBold.ttf"; // relative: a Windows drive colon breaks drawtext
 const FPS = 25;
 
 // A dark picture with a sweeping bar, a running clock and the clip's name, so frozen or skipping video is obvious.
