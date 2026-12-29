@@ -26,6 +26,7 @@ export interface Item {
 }
 
 export interface Episode { seriesId: string; id: string; season: number; number: number; name: string; ext?: string; url?: string; plot?: string; seconds?: number }
+export interface Details { plot?: string; genre?: string; released?: string; seconds?: number; rating?: number; backdrop?: string }
 export interface Programme { title: string; description: string; start: number; end: number }
 
 export type AccountStatus = "active" | "expired" | "banned" | "disabled";

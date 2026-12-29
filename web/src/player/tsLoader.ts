@@ -4,7 +4,7 @@ import type Mpegts from "mpegts.js";
  * Downloads a stream for mpegts.js. Its own loader waits for more data before it stops in Chrome, which
  * leaves the old connection open while the next one starts. This one stops at once.
  */
-export function createTsLoader(mpegts: typeof Mpegts, onOpenChange: (open: boolean) => void) {
+export function createTsLoader(mpegts: typeof Mpegts, end: AbortSignal, onOpenChange: (open: boolean) => void) {
   const { kIdle, kConnecting, kBuffering, kError, kComplete } = mpegts.LoaderStatus;
 
   return class TsLoader extends mpegts.BaseLoader {
@@ -13,6 +13,7 @@ export function createTsLoader(mpegts: typeof Mpegts, onOpenChange: (open: boole
 
     constructor() {
       super("airtime-loader");
+      end.addEventListener("abort", () => this.request.abort());
     }
 
     override get needStashBuffer() { return true; }

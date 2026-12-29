@@ -1,4 +1,4 @@
-import { SourceError, type Account, type Category, type Episode, type Item, type Programme } from "./models";
+import { SourceError, type Account, type Category, type Details, type Episode, type Item, type Programme } from "./models";
 import { decodeTitle, isAdult, tidy, webLink } from "./names";
 import { decimal, id, object, records, text, whole, type Json } from "./records";
 
@@ -50,6 +50,13 @@ export function readEpisodes(seriesId: string, root: Json): Episode[] {
     const number = whole(o, "episode_num") ?? i + 1;
     return key ? [{ seriesId, id: key, season: whole(o, "season") ?? index + 1, number, name: text(o, "title") ?? `Episode ${number}`, ext: text(o, "container_extension") ?? "mp4", plot: text(info, "plot"), seconds: whole(info, "duration_secs") }] : [];
   })).sort((a, b) => a.season - b.season || a.number - b.number);
+}
+
+export function readDetails(root: Json): Details {
+  const i = object(root.info) ?? {};
+  // A list, a list of one, or a plain link, depending on the panel.
+  const b = Array.isArray(i.backdrop_path) ? i.backdrop_path[0] : i.backdrop_path;
+  return { plot: text(i, "plot", "description"), genre: text(i, "genre"), released: text(i, "releasedate", "releaseDate", "release_date"), seconds: whole(i, "duration_secs"), rating: decimal(i, "rating"), backdrop: typeof b === "string" ? webLink(b) : undefined };
 }
 
 export const readProgrammes = (root: Json): Programme[] => records(root.epg_listings).flatMap((o): Programme[] => {

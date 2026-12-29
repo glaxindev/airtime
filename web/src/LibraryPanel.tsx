@@ -5,7 +5,7 @@ import { library } from "./library/client";
 import { FREE_CHANNELS } from "./library/library-links";
 import { kindOf, type Media } from "./player/engine";
 import { testServer } from "./streams";
-import { t } from "./strings";
+import { t } from "./check-strings";
 
 type Sample = keyof typeof t.samples;
 const PAGE = 200;

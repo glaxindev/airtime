@@ -1,4 +1,4 @@
-/** The encrypted backup file. All three apps read the same format; see shared/backup.schema.json. */
+/** The encrypted backup file. The TV and web apps read the same format; see shared/backup.schema.json. */
 const FORMAT = "airtime-backup";
 export const ITERATIONS = 600_000;
 

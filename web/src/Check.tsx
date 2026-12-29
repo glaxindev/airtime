@@ -1,21 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { explain } from "./core/playback";
-import { PlayerEngine, type Media, type PlaybackInfo } from "./player/engine";
+import { EMPTY, PlayerEngine, type Media, type PlaybackInfo } from "./player/engine";
 import { mediaOf, streams, testServer, type Stream } from "./streams";
-import { t } from "./strings";
+import { t } from "./check-strings";
 import { environment, formats, missingFormat, supports } from "./support";
 
 const LibraryPanel = lazy(() => import("./LibraryPanel").then((m) => ({ default: m.LibraryPanel })));
 const groups = [...new Set(streams.map((s) => s.group))];
 
-export function App() {
+/** Hidden test screens at #check: every test stream, a library import, and what this browser can decode. */
+export function Check() {
   const video = useRef<HTMLVideoElement>(null);
   const engine = useRef<PlayerEngine>(undefined);
   const [current, setCurrent] = useState<Stream>();
-  const [info, setInfo] = useState<PlaybackInfo>({ phase: "idle", dropped: 0, stalls: 0, retries: 0, link: 0 });
+  const [info, setInfo] = useState<PlaybackInfo>(EMPTY);
   const [tab, setTab] = useState<"playback" | "library">("playback");
   const [item, setItem] = useState<{ name: string; now?: string }>();
-  const [diagnostics, setDiagnostics] = useState(location.hash === "#diagnostics");
+  const [diagnostics, setDiagnostics] = useState(location.hash === "#check/diagnostics");
   const missing = current && missingFormat(current.video, current.audio);
   const blocked = missing ?? (current?.clip?.endsWith(".mkv") ? "MKV" : undefined);
 

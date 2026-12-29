@@ -16,6 +16,19 @@ const calls = {
   playable: library.playable.bind(library),
   nowAndNext: library.nowAndNext.bind(library),
   refresh: library.refresh.bind(library),
+  addFile: library.addFile.bind(library),
+  remember: library.remember.bind(library),
+  shelves: library.shelves.bind(library),
+  rows: library.rows.bind(library),
+  placeOf: library.placeOf.bind(library),
+  favouriteKeys: library.favouriteKeys,
+  setFavourite: library.setFavourite.bind(library),
+  addRecent: library.addRecent.bind(library),
+  saveProgress: library.saveProgress.bind(library),
+  home: library.home.bind(library),
+  details: library.details.bind(library),
+  start: library.start.bind(library),
+  checkAccount: library.checkAccount.bind(library),
 };
 export type Calls = typeof calls;
 

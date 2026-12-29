@@ -20,7 +20,12 @@ export interface PlaybackInfo {
   /** Which link is playing, so the app can start with it next time. */
   link: number;
   failure?: Failure;
+  /** What can be chosen in this stream. Empty when there is no choice. -1 stands for automatic quality, and for no subtitles. */
+  qualities: Choice[]; chosenQuality: number;
+  sounds: Choice[]; chosenSound: number;
+  subtitles: Choice[]; chosenSubtitle: number;
 }
+export interface Choice { id: number; name: string }
 
 export type Kind = "hls" | "ts" | "native";
 /** The same stream in one or more formats, best first. */
@@ -32,7 +37,7 @@ export function kindOf(url: string): Kind {
   return path.endsWith(".m3u8") ? "hls" : path.endsWith(".ts") ? "ts" : "native";
 }
 
-const EMPTY: PlaybackInfo = { phase: "idle", dropped: 0, stalls: 0, retries: 0, link: 0 };
+export const EMPTY: PlaybackInfo = { phase: "idle", dropped: 0, stalls: 0, retries: 0, link: 0, qualities: [], chosenQuality: -1, sounds: [], chosenSound: 0, subtitles: [], chosenSubtitle: -1 };
 /** After steady play a stream gets its full set of retries again. */
 const STEADY_MS = 10_000;
 /** Browsers do not say when a connection has really gone, so give the old one a moment to close. */
@@ -42,6 +47,7 @@ const CLOSE_WAIT_MS = 150;
 export class PlayerEngine {
   private hls?: Hls;
   private ts?: Mpegts.Player;
+  private tsEnd = new AbortController();
   private run = 0; // Changes on every play or stop, so late callbacks from an old stream are ignored.
   private requestedAt = 0;
   private retryTimer?: number;
@@ -80,7 +86,11 @@ export class PlayerEngine {
       if (this.active && dropped !== this.info.dropped) this.set({ dropped });
     });
     on("error", () => {
-      if (this.active && !this.hls && !this.ts) this.recover(video.error?.code === 4 ? "NOT_OPENED" : "MEDIA_ERROR", {});
+      if (this.active && !this.hls && !this.ts) {
+        // A file in a container that browsers do not open fails the same way as a missing file, so its name decides.
+        const path = this.media ? new URL(this.media.links[this.info.link]!.url).pathname : "";
+        this.recover(video.error?.code === 4 ? "NOT_OPENED" : "MEDIA_ERROR", { format: video.error?.code === 4 && /\.(mkv|avi|wmv|flv|mpe?g|divx|vob)$/i.test(path) });
+      }
     });
   }
 
@@ -90,7 +100,7 @@ export class PlayerEngine {
     this.onChange(this.info);
   }
 
-  async play(media: Media) {
+  async play(media: Media, from = 0) {
     this.stop();
     this.media = media;
     this.tries = 0;
@@ -99,7 +109,7 @@ export class PlayerEngine {
     const run = this.run;
     const wait = this.closedAt + CLOSE_WAIT_MS - performance.now();
     if (wait > 0) await new Promise((done) => setTimeout(done, wait));
-    if (run === this.run) await this.open();
+    if (run === this.run) await this.open(from);
   }
 
   /** Waits for a little more after each stall, so a weak connection stops stuttering. */
@@ -139,6 +149,7 @@ export class PlayerEngine {
   }
 
   private async open(position = 0) {
+    if (!navigator.onLine) return this.fail("NO_INTERNET", { online: false });
     const { live, links } = this.media!;
     const { kind, ...link } = links[this.info.link]!;
     // A secure page may only load secure addresses, so try that.
@@ -169,6 +180,12 @@ export class PlayerEngine {
           // A stream with a single quality often does not describe it.
           if (level?.height) this.set({ quality: `${level.height}p, ${Math.round(level.bitrate / 1000)} kbps, ${hls.levels.length} qualities` });
         });
+        const tracks = () => run === this.run && this.set({
+          qualities: hls.levels.length > 1 ? hls.levels.map((l, id) => ({ id, name: l.height ? `${l.height}p` : `${Math.round(l.bitrate / 1000)} kbps` })) : [],
+          sounds: hls.audioTracks.length > 1 ? hls.audioTracks.map((a, id) => ({ id, name: a.name || a.lang || `${id + 1}` })) : [], chosenSound: Math.max(0, hls.audioTrack),
+          subtitles: hls.subtitleTracks.map((s, id) => ({ id, name: s.name || s.lang || `${id + 1}` })), chosenSubtitle: hls.subtitleTrack,
+        });
+        for (const e of [HlsPlayer.Events.MANIFEST_PARSED, HlsPlayer.Events.AUDIO_TRACKS_UPDATED, HlsPlayer.Events.SUBTITLE_TRACKS_UPDATED, HlsPlayer.Events.AUDIO_TRACK_SWITCHED, HlsPlayer.Events.SUBTITLE_TRACK_SWITCH] as const) hls.on(e, tracks);
         hls.on(HlsPlayer.Events.ERROR, (_, d) => {
           if (!d.fatal) return;
           if (d.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); return; }
@@ -188,10 +205,14 @@ export class PlayerEngine {
       mpegts.LoggingControl.enableAll = false; // Its log lines contain addresses, and so logins.
       const ts = mpegts.createPlayer(
         { type: "mpegts", url, isLive: live, cors: true },
-        { customLoader: createTsLoader(mpegts, (open) => { this.connected = open; }) as never, enableStashBuffer: !live, lazyLoad: false, liveBufferLatencyChasing: live, liveBufferLatencyMaxLatency: 6, liveBufferLatencyMinRemain: 2, autoCleanupSourceBuffer: true },
+        { customLoader: createTsLoader(mpegts, this.tsEnd.signal, (open) => { this.connected = open; }) as never, enableStashBuffer: !live, lazyLoad: false, liveBufferLatencyChasing: live, liveBufferLatencyMaxLatency: 6, liveBufferLatencyMinRemain: 2, autoCleanupSourceBuffer: true },
       );
       this.ts = ts;
-      ts.on(mpegts.Events.ERROR, (type: string, detail: string, info?: { code?: number }) => failed(detail.toUpperCase(), type === mpegts.ErrorTypes.NETWORK_ERROR ? (info?.code ?? 0) : undefined));
+      ts.on(mpegts.Events.ERROR, (type: string, detail: string, info?: { code?: number }) => {
+        // The browser has no decoder for this picture or sound (NotSupportedError). Another try would end the same way.
+        if (run === this.run && info?.code === 9 && type === mpegts.ErrorTypes.MEDIA_ERROR) return this.recover("FORMAT_NOT_SUPPORTED", { format: true }, false);
+        failed(detail.toUpperCase(), type === mpegts.ErrorTypes.NETWORK_ERROR ? (info?.code ?? 0) : undefined);
+      });
       if (live) ts.on(mpegts.Events.LOADING_COMPLETE, () => failed("STREAM_ENDED"));
       ts.attachMediaElement(video);
       ts.load();
@@ -213,13 +234,16 @@ export class PlayerEngine {
   private close() {
     this.release();
     this.run++;
-    if (this.connected || this.hls || this.video.src) this.closedAt = performance.now();
+    if (this.connected || this.hls || this.ts || this.video.src) this.closedAt = performance.now();
     this.hls?.destroy();
     this.hls = undefined;
-    this.ts?.destroy();
+    const { ts } = this, clear = () => { this.video.removeAttribute("src"); this.video.load(); };
     this.ts = undefined;
-    this.video.removeAttribute("src");
-    this.video.load();
+    if (!ts) return clear();
+    // The connection ends now. The player goes after the messages it has already sent, or they would find nothing there.
+    this.tsEnd.abort();
+    this.tsEnd = new AbortController();
+    queueMicrotask(() => { ts.destroy(); clear(); });
   }
 
   stop() {
@@ -230,6 +254,10 @@ export class PlayerEngine {
     this.close();
     this.onChange(this.info);
   }
+
+  chooseQuality(id: number) { if (this.hls) { this.hls.nextLevel = id; this.set({ chosenQuality: id }); } }
+  chooseSound(id: number) { if (this.hls) this.hls.audioTrack = id; }
+  chooseSubtitle(id: number) { if (this.hls) { this.hls.subtitleDisplay = id >= 0; this.hls.subtitleTrack = id; } }
 
   togglePause() {
     if (this.video.paused) void this.video.play();

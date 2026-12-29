@@ -1,11 +1,15 @@
 @import "tailwindcss";
-@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/inter";
 @import "./tokens.css";
+@import "./app/app.css" layer(components);
 
 @theme {
-  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
 }
 
-:root { color-scheme: dark; scrollbar-color: var(--color-raised) transparent; }
-body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); margin: 0; }
-:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+:root { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+/* Grows with the window, and never goes below the size the user chose in the browser. */
+html { font-size: clamp(100%, .55vw + 9px, 24px); }
+body { background: var(--color-bg); color: var(--color-text); font: 500 1rem/1.36 var(--font-sans); letter-spacing: -.008em; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; margin: 0; }
+@layer base { :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; } }

@@ -4,7 +4,7 @@ const server = "http://localhost:8090";
 const status = (page: Page) => page.getByRole("navigation").getByRole("status");
 const phase = (page: Page) => page.getByRole("main").getByRole("status");
 const load = async (page: Page, sample: string) => {
-  await page.goto("/");
+  await page.goto("/#check");
   await page.getByRole("button", { name: "Library" }).click();
   await page.getByRole("button", { name: sample, exact: true }).click();
   await expect(status(page)).toHaveText(/ items in /, { timeout: 60_000 });
@@ -27,7 +27,7 @@ test("imports 500 items and plays a channel, a film and a series", async ({ page
 });
 
 test("imports 50,000 items while the page stays usable, and searches fast", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#check");
   await page.getByRole("button", { name: "Library" }).click();
   // The longest time the page could not react while importing.
   await page.evaluate(() => {
@@ -62,7 +62,7 @@ test("switches from HLS to MPEG-TS when HLS fails", async ({ page }) => {
 });
 
 test("reconnects when a live channel hangs up", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#check");
   await page.locator("#stream-live-ts").click();
   await expect(phase(page)).toHaveText("Playing", { timeout: 15_000 });
   await fetch(`${server}/control?drop=1`);
@@ -71,7 +71,7 @@ test("reconnects when a live channel hangs up", async ({ page }) => {
 });
 
 test("continues when the internet returns", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/#check");
   await page.locator("#stream-live-ts").click();
   await expect(phase(page)).toHaveText("Playing", { timeout: 15_000 });
   await context.setOffline(true);

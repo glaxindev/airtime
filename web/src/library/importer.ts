@@ -150,7 +150,7 @@ class Writer {
         if (categories.length) void db.categories.bulkPut(categories.map((c) => ({ ...c, libraryId })));
         if (episodes.length) void db.episodes.bulkPut(episodes.map((e) => ({ ...e, libraryId })));
         if (rows.length) {
-          void db.names.add({ libraryId, from, names: rows.map((r) => r.cleanName), categories: rows.map((r) => r.categoryId), adult: rows.flatMap((r, n) => (r.adult ? [n] : [])) });
+          void db.names.add({ libraryId, from, names: rows.map((r) => r.cleanName), categories: rows.map((r) => r.categoryId), adult: rows.flatMap((r, n) => (r.adult ? [n] : [])), ...(rows.some((r) => r.added) && { added: rows.map((r) => r.added ?? 0) }) });
           void db.items.bulkAdd(rows);
         }
       });

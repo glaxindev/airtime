@@ -114,3 +114,55 @@ test("a secure page tries HTTPS, and never plain HTTP", async () => {
   expect(await problem(new Http().json("http://bad.example/"))).toBe("NotEncrypted");
   expect(asked).toEqual(["https://good.example:8080", "https://good.example", "https://bad.example:8080", "https://bad.example"]);
 });
+
+test("lists, favourites and Home follow what the user does", async () => {
+  const id = await source("demo");
+  for (const type of ["live", "movie", "series"] as const) await lib.refresh(id, type);
+  const all = await lib.rows(id, "live", "all", 0, 5), [first, second] = all.rows;
+  expect([all.rows.length, all.total === (await lib.shelves(id)).live!.items]).toEqual([5, true]);
+  const news = (await lib.categories(id, "live"))[0]!;
+  const inNews = await lib.rows(id, "live", `c:${news.id}`, 0, 1000);
+  expect(inNews.rows.every((r) => r.categoryId === news.id) && inNews.rows.length === inNews.total).toBe(true);
+  expect(await lib.placeOf(id, "live", "all", second!.id)).toBe(1);
+
+  await lib.setFavourite(id, second!, true);
+  await lib.setFavourite(id, second!, true);
+  await lib.setFavourite(id, first!, true);
+  expect((await lib.favourites(id, "live")).map((f) => f.id)).toEqual([second!.id, first!.id]);
+  let home = await lib.home(id);
+  expect(home.favourites).toHaveLength(2);
+  expect(home.onNow.some((c) => c.item.id === first!.id)).toBe(false);
+  expect(home.added.every((c, i, l) => !i || l[i - 1]!.item.added! >= c.item.added!)).toBe(true);
+  expect(home.hero).toEqual(home.added.find((c) => c.item.logo)!.item);
+  await lib.setFavourite(id, first!, false);
+  expect(await lib.favouriteKeys(id)).toHaveLength(1);
+
+  // A favourite that left the source stays, marked as missing.
+  await lib.db.favourites.put({ sourceId: id, type: "live", providerId: "gone", name: "Old One", cleanName: "old one", position: 9, added: 1 });
+  expect((await lib.favourites(id, "live")).at(-1)).toMatchObject({ name: "Old One", missing: true });
+
+  await lib.addRecent(id, first!);
+  expect((await lib.rows(id, "live", "recent", 0, 9)).rows.map((r) => r.id)).toEqual([first!.id]);
+
+  const film = home.added.find((c) => c.item.type === "movie")!.item, show = home.added.find((c) => c.item.type === "series")!.item;
+  await lib.saveProgress(id, film, "", 50, 100);
+  expect(await lib.start(id, film)).toEqual({ seconds: 50 });
+  const episodes = await lib.episodes(id, show.id);
+  await lib.saveProgress(id, show, episodes[0]!.id, 97, 100);
+  expect(await lib.start(id, show)).toMatchObject({ episode: { id: episodes[1]!.id }, seconds: 0 });
+  home = await lib.home(id);
+  expect(home.started.map((c) => [c.item.id, c.part])).toEqual([[film.id, 0.5]]);
+  await lib.saveProgress(id, film, "", 96, 100);
+  expect((await lib.home(id)).started).toEqual([]);
+  expect((await lib.details(id, film))?.plot).toBeTruthy();
+});
+
+test("keeps a playlist file to read it again, and never hands out logins", async () => {
+  const id = await lib.addFile("File", new Blob(["#EXTM3U\n#EXTINF:-1,Here\nhttp://a.example/1.m3u8\n"]));
+  expect((await lib.refresh(id, "live")).items).toBe(1);
+  expect((await lib.refresh(id, "live")).items).toBe(1);
+  await source("full");
+  const shown = await lib.sources();
+  expect(JSON.stringify(shown)).not.toMatch(/"(password|username|link|file)"/);
+  expect(await lib.checkAccount(shown.find((s) => s.name === "full")!.id)).toEqual({ expired: false, limitReached: true });
+});

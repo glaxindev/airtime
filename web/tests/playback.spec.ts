@@ -14,7 +14,7 @@ const plays = (page: Page) => expect.poll(async () => {
 test.beforeEach(async ({ page }) => {
   await expect.poll(async () => (await stats()).open).toBe(0);
   await fetch(`${server}/control?reset=1&fail=0`);
-  await page.goto("/");
+  await page.goto("/#check");
 });
 
 for (const id of ["hls-public-ts", "hls-public-fmp4", "hls-public-mux", "live-ts", "live-ts-2", "live-hls", "clip-ts-h264-aac", "clip-mp4-av1", "clip-webm-vp9"]) {
