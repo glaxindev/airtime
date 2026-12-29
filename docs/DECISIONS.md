@@ -22,3 +22,11 @@ Newest last. "Reversible" says how hard a later change would be.
 | 16 | 2026-12-29 | Turn off Media3's own retries for single streams and for 4xx answers | The brief asks for two retries. Together they made far more | Easy |
 | 17 | 2026-12-29 | Phase 1 release builds are signed with the debug key | The real key is made in Phase 7. A test build must be uninstalled before the final app can be installed | Easy until release |
 | 18 | 2026-12-29 | Keep the two Gradle settings Android Studio added: parallel sync, and Java 25 for builds | Everyone builds with the same Java version. Gradle downloads it if it is missing | Easy |
+| 19 | 2026-12-29 | Write the parsers, name cleaning, retry rules and backup format twice, in Kotlin and TypeScript, and test both against the same files in `shared/fixtures` | The brief asks for native Android and a small web app. Shared test cases keep them equal | Medium |
+| 20 | 2026-12-29 | Import into a new library, then switch to it in one step | A failed refresh keeps the old library, and readers never see a mix | Medium |
+| 21 | 2026-12-29 | Backups use AES-256-GCM with a key from PBKDF2-HMAC-SHA256, 600,000 rounds | Built into Android and browsers, so no extra library. A backup made on the web opens in the Android code. Time it on a real TV before release | Easy until release |
+| 22 | 2026-12-29 | On the web, one worker does all database work. Item names stay in its memory for search | The page never waited more than about 0.14 s during a 50,000 item import, and searches take about 0.02 s | Easy |
+| 23 | 2026-12-29 | The web tries the HTTPS address first, on the given port and then on the normal one, and says so when neither works | A secure page cannot load plain HTTP. The app never suggests lowering browser security | Easy |
+| 24 | 2026-12-29 | When a hardware video decoder crashes, use the next decoder on the device | Found on the phone emulator, where every H.264 stream failed | Easy |
+| 25 | 2026-12-29 | Keep the test screens in one Android module, `check`, used by both apps | They are temporary. Phases 4 and 5 replace them, and the module can then be deleted | Easy |
+| 26 | 2026-12-29 | Free channels are a build setting: `airtime.includeFreeChannels` on Android and `VITE_INCLUDE_FREE_CHANNELS` on the web | On for the website and GitHub, off for Google Play, as the brief asks | Easy |

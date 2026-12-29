@@ -1,6 +1,6 @@
-# Device tests: Phase 1
+# Device tests: Phases 1 and 2
 
-Everything here needs a real device. It has only been run on the Google TV emulator (Android 16) so far.
+Everything here needs a real device. It has only been run on Google TV emulators with Android 14 and 16 so far.
 
 App file: `android/app-tv/build/outputs/apk/release/app-tv-release.apk`. It contains the ten format clips, so most tests need no network.
 
@@ -51,6 +51,16 @@ The three "Internet" streams work on any connection. The "Test server" ones need
 5. Leave Harbor One playing for 10 minutes. Stalls should stay at 0 or close to it.
 6. Turn the TV's Wi-Fi off for five seconds while it plays. Note what happens.
 7. Press Home, then open Airtime again. It should start playing by itself.
+
+## 5. Library (Phase 2)
+
+The first two buttons need the test server from step 4. "Free channels" needs only the internet.
+
+1. On the first screen, open Library.
+2. Choose "50,000 items". Write down the line that appears when it finishes, for example "50000 items in 14.1 s, first rows after 0.3 s". While it runs, move around the list and check it stays smooth.
+3. Open Search, type `harbor`, press Back to close the keyboard, then press Down. Write down the "results in" time.
+4. Open a result. It should play.
+5. Choose "Free channels" and open a few. Some public channels are offline or limited to one country.
 
 ## Please send back
 
