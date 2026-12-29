@@ -69,7 +69,7 @@ export function AddSource({ edit }: { edit?: SourceInfo }) {
           {(Object.keys(WAYS) as Way[]).map((w) => { const Icon = WAYS[w]; return <button key={w} type="button" role="tab" aria-selected={w === way} className="item" disabled={busy} onClick={() => { setWay(w); setProblem(undefined); }}><Icon aria-hidden />{t.ways[w][0]}</button>; })}
         </div>}
         {known && <form key={way} className="form" onSubmit={(e) => { e.preventDefault(); if (busy) { run.current++; setBusy(false); } else if (way === "file") picker.current?.click(); else void save(); }}>
-          {!edit && <p className="dim">{way === "file" ? t.fileText : t.ways[way][1]}</p>}
+          {way === "file" && <p className="dim">{t.fileText}</p>}
           {way === "login" && <>
             <Field label={t.server} value={f.server} onValue={type("server")} inputMode="url" placeholder="http://example.com:8080" autoFocus />
             <Field label={t.username} value={f.username} onValue={type("username")} autoComplete="off" />

@@ -38,14 +38,14 @@ export function Settings({ source, part: asked }: { source?: SourceInfo; part?: 
 
 function General() {
   return <>
-    <Switch title={t.autoLaunch} text={t.autoLaunchText} on={useStore(autoLaunch)} onChange={(v) => autoLaunch.set(v)} />
+    <Switch title={t.autoLaunch} on={useStore(autoLaunch)} onChange={(v) => autoLaunch.set(v)} />
     <Switch title={t.preview} text={t.previewSetting} on={useStore(previewOn)} onChange={(v) => previewOn.set(v)} />
-    <Switch title={t.lessMotion} text={t.lessMotionText} on={useStore(lessMotion)} onChange={(v) => lessMotion.set(v)} />
+    <Switch title={t.lessMotion} on={useStore(lessMotion)} onChange={(v) => lessMotion.set(v)} />
   </>;
 }
 
-const Line = ({ icon: Icon, title, text, value, onClick }: { icon: LucideIcon; title: string; text: string; value?: string; onClick: () => void }) => (
-  <button type="button" className="item setting" onClick={onClick}><Icon aria-hidden /><span className="two"><span>{title}</span><span className="small dim">{text}</span></span>{value && <span className="small dim" role="status">{value}</span>}</button>
+const Line = ({ icon: Icon, title, value, onClick }: { icon: LucideIcon; title: string; value?: string; onClick: () => void }) => (
+  <button type="button" className="item setting" onClick={onClick}><Icon aria-hidden /><span className="two">{title}</span>{value && <span className="small dim" role="status">{value}</span>}</button>
 );
 
 function ThisSource({ source }: { source: SourceInfo }) {
@@ -54,10 +54,10 @@ function ThisSource({ source }: { source: SourceInfo }) {
   const again = async () => { for (const x of ITEM_TYPES) if (x === "live" || (source.kind === "xtream" && shelves?.[x]?.ready)) await refresh(source, x); };
   return <>
     <h2>{source.name}</h2>
-    <Line icon={RefreshCw} title={t.refreshNow} text={t.refreshText} value={on.length ? t.loaded(on.reduce((n, l) => n + l!.count, 0)) : problem ? t.cannotRefresh : source.lastRefresh ? t.updated(ago(source.lastRefresh)) : undefined} onClick={() => void again()} />
+    <Line icon={RefreshCw} title={t.refreshNow} value={on.length ? t.loaded(on.reduce((n, l) => n + l!.count, 0)) : problem ? t.cannotRefresh : source.lastRefresh ? t.updated(ago(source.lastRefresh)) : undefined} onClick={() => void again()} />
     <Switch title={t.holdNew} text={t.holdNewText} on={!!source.holdNew} onChange={(v) => void library.holdNew(source.id, v).then(changed)} />
-    {source.kind !== "free" && <Line icon={Pencil} title={t.edit} text={t.editRow} onClick={() => open(to("edit", source.id))} />}
-    <Line icon={Trash2} title={t.remove} text={t.removeRow} onClick={() => setLeaving(true)} />
+    {source.kind !== "free" && <Line icon={Pencil} title={t.edit} onClick={() => open(to("edit", source.id))} />}
+    <Line icon={Trash2} title={t.remove} onClick={() => setLeaving(true)} />
     {leaving && <RemoveSource source={source} onClose={() => setLeaving(false)} />}
   </>;
 }

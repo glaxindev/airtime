@@ -9,7 +9,15 @@
 | 4. TV app | Built, **waiting for tests on a real TV** |
 | 5. Web | Built, waiting for approval |
 | 6. Harden | Done as far as emulators allow. See "Not verified yet" |
-| 7. Release | Prepared. **Nothing is published.** Open: the name, the signing key, a real TV |
+| 7. Release | Version 1.0.0 is built and signed with the final key. **Not published yet.** Open: a real TV |
+
+## Before the first release, 29 December 2026
+
+- Web Sources in one row like the TV app, less text on Sources, Add source, Install App, Live and Settings, and no glow on the blue buttons.
+- Live: resting on a channel plays it at the side with loading bars, on both apps. Seen with real public channels in Chrome, and with the pretend provider on the TV emulator.
+- Fixed: on the web, cards did not blur the picture behind them.
+- Version 1.0.0. The release APK is signed with a new key that holds no personal name (`android/new-key.ps1`). The name Airtime stays.
+- The website is ready for Vercel (`web/vercel.json`). Its download button leads to the GitHub release. The 21 TV tests, 89 web unit tests and 43 browser tests pass.
 
 ## Phases 5, 6 and 7, 29 December 2026
 
@@ -38,7 +46,7 @@ Import, first channels and search did not change. Their numbers are below, under
 
 - TV: 21 tests drive the app by remote keys on Android 16. All pass.
 - The first 15 of them also pass on Android 7.0, the oldest version supported.
-- Web: 89 unit tests and 42 Chrome tests pass on the finished build with its security policy. One checks every page for accessibility faults that a tool can find.
+- Web: 89 unit tests and 43 Chrome tests pass on the finished build with its security policy. One checks every page for accessibility faults that a tool can find.
 - The phone page was opened from a running TV app at 360 and 320 pixels wide.
 - The signed APK and Play bundle were built with a throwaway key. The release has no test screens and no test server address.
 

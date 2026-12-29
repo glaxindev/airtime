@@ -1,8 +1,10 @@
 package app.airtime.tv.screens
 
 import android.view.TextureView
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
@@ -34,19 +36,24 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.airtime.database.CategoryRow
 import app.airtime.database.ItemRow
+import app.airtime.design.Buffering
 import app.airtime.design.Button
 import app.airtime.design.ChannelArt
 import app.airtime.design.EmptyState
@@ -100,7 +107,7 @@ fun LivePage(app: AppModel, source: SourceModel, page: FocusRequester) {
     Box(Modifier.fillMaxSize()) {
         Categories(
             groups, pointed, { pointed = it; door.waiting = false }, { if (pointed != group) { group = pointed; source.remember(group, null) }; door.waiting = true }, { app.groupMenu(source, ItemType.Live, it) },
-            Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp),
+            Modifier.offset(48.dp, 84.dp).size(164.dp, 429.dp).then(if (door.empty) Modifier.focusRequester(page) else Modifier),
         )
         Box(Modifier.offset(220.dp, 76.dp).size(294.dp, 445.dp)) {
             key(group) { Channels(app, source, group, groups.firstOrNull { it.group == group }?.name ?: "", page, door, { channel = it }, text) }
@@ -146,8 +153,8 @@ private fun Channels(app: AppModel, source: SourceModel, group: Group, name: Str
             shelf.waiting || shelf.loading -> Column(Modifier.padding(8.dp), Arrangement.spacedBy(4.dp)) { repeat(7) { Row(Modifier.padding(11.dp, 12.dp), Arrangement.spacedBy(13.dp)) { Placeholder(Modifier.size(52.dp, 34.dp), 7.dp); Column(Modifier.padding(top = 3.dp), Arrangement.spacedBy(7.dp)) { Placeholder(Modifier.size(130.dp, 11.dp), 5.dp); Placeholder(Modifier.size(90.dp, 9.dp), 5.dp) } } } }
             pages.arriving -> {}
             problem != null && group !is Group.Favourites && group !is Group.Recent -> Note(R.string.cannot_load, stringResource(problemText(problem))) { Button(stringResource(R.string.try_again), { source.refresh(ItemType.Live) }, icon = Pic.ic_refresh_cw, requester = page) }
-            group is Group.Favourites -> Note(R.string.no_favourites, stringResource(R.string.no_favourites_text))
-            group is Group.Recent -> Note(R.string.no_recent, stringResource(R.string.no_recent_text))
+            group is Group.Favourites -> { door.Empty(); Note(R.string.no_favourites, stringResource(R.string.no_favourites_text)) }
+            group is Group.Recent -> { door.Empty(); Note(R.string.no_recent, stringResource(R.string.no_recent_text)) }
             else -> Note(R.string.nothing_here, stringResource(R.string.nothing_here_text)) { Button(stringResource(R.string.try_again), { source.refresh(ItemType.Live) }, icon = Pic.ic_refresh_cw, requester = page) }
         }
         return
@@ -196,7 +203,7 @@ private fun Note(title: Int, text: String, action: (@Composable () -> Unit)? = n
     action?.let { Box(Modifier.padding(top = 10.dp)) { it() } }
 }
 
-/** Plays the focused channel after focus rests for a second, without sound and on the player's one connection. */
+/** Plays the focused channel once focus rests on it, without sound and on the player's one connection. */
 @Composable
 private fun Preview(app: AppModel, source: SourceModel, item: ItemRow, modifier: Modifier) {
     val top = LocalTop.current
@@ -206,15 +213,18 @@ private fun Preview(app: AppModel, source: SourceModel, item: ItemRow, modifier:
     val on = programmes.firstOrNull()
     var texture by remember { mutableStateOf<TextureView?>(null) }
     var picture by remember { mutableStateOf(false) }
-    val sheet = app.stack.lastOrNull()?.screen is app.airtime.tv.Screen.Sheet
-    val allowed = top && !sheet && choices?.preview == true && !item.missing()
+    /** The picture is there, but the stream has run dry for a moment. */
+    var stalled by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    // It goes on behind the menu that hold OK opens.
+    val allowed = top && choices?.preview == true && !item.missing()
 
     LaunchedEffect(item.providerId, allowed) {
-        picture = false
+        picture = false; stalled = false; failed = false
         if (!allowed) return@LaunchedEffect
         if (app.playingId != item.rowId) app.stopPlaying()
         delay(Motion.previewAfter.toLong())
-        val links = try { app.repo.playable(source.id, item, app.settings.format(source.id)) } catch (_: SourceException) { return@LaunchedEffect }
+        val links = try { app.repo.playable(source.id, item, app.settings.format(source.id)) } catch (_: SourceException) { failed = true; return@LaunchedEffect }
         val engine = app.engine
         engine.muted = true
         engine.player.setVideoTextureView(texture)
@@ -222,6 +232,8 @@ private fun Preview(app: AppModel, source: SourceModel, item: ItemRow, modifier:
         engine.play(Media(links.urls, true, links.userAgent, links.referrer))
         engine.info.collect { info ->
             val shows = info.startMs != null && info.phase != Phase.Failed
+            failed = info.phase == Phase.Failed
+            stalled = info.phase == Phase.Buffering || info.phase == Phase.Retrying
             if (shows && !picture) {
                 picture = true
                 delay(500)
@@ -237,6 +249,8 @@ private fun Preview(app: AppModel, source: SourceModel, item: ItemRow, modifier:
         Box(Modifier.size(380.dp, 214.dp).clip(RoundedCornerShape(Radius.preview))) {
             ChannelArt(item.name, item.logo, Modifier.fillMaxSize(), faded = item.missing())
             AndroidView({ TextureView(it).also { v -> texture = v } }, Modifier.fillMaxSize().graphicsLayer { alpha = fade })
+            if (allowed && !failed && (!picture || stalled)) key(item.providerId) { Starting() }
+            if (failed) Text(stringResource(R.string.preview_failed), Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(.8f)))).padding(12.dp, 24.dp, 12.dp, 10.dp), Type.caption.copy(textAlign = TextAlign.Center))
         }
         key(item.providerId, on?.start) {
             Column(Modifier.padding(top = 18.dp)) {
@@ -258,4 +272,12 @@ private fun Preview(app: AppModel, source: SourceModel, item: ItemRow, modifier:
         val shelf = source.shelf(ItemType.Live)
         shelf.problem?.let { Text(stringResource(R.string.old_list, stringResource(problemText(it))), Modifier.padding(top = 14.dp), Type.caption, color = Tone.warn, maxLines = 3) }
     }
+}
+
+/** The moving bars over a dimmed logo while the preview starts. They wait a moment, so passing over channels stays calm. */
+@Composable
+private fun Starting() {
+    val shade = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shade.animateTo(.96f, tween(300, Motion.bufferingAfter)) }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = shade.value) }, Alignment.Center) { Buffering() }
 }

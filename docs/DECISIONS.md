@@ -62,3 +62,8 @@ Newest last. "Reversible" says how hard a later change would be.
 | 56 | 2026-12-29 | Restoring a backup in the Google Play build leaves out Free channels | That build must not have them in any way | Easy |
 | 57 | 2026-12-29 | GitHub makes a **draft** release for a version tag. Nothing is published without a person | The owner approves everything public | Easy |
 | 58 | 2026-12-29 | Everything in Free channels is live TV. Home, Movies and Series use a title's wide picture when the provider has one, and otherwise the page's own | Some public channels have addresses that end like a film. A logo or poster is too narrow for a whole page | Easy |
+| 59 | 2026-12-29 | The web Sources page is one row of cards, like the TV app. The list of formats, the file checksum and texts that repeat a title are gone. Credits stay under Settings, About | The owner found the pages too full | Easy |
+| 60 | 2026-12-29 | In Live, a channel plays at the side after about half a second of rest, on the TV by focus and on the web also by mouse, with the loading bars until the picture comes. A click opens it. It goes on behind the menu of hold OK. It stays without sound | The owner asked for it. The short wait keeps quick browsing from opening a connection for every channel | Easy |
+| 61 | 2026-12-29 | The blue buttons have no glow | The owner asked for it | Easy |
+| 62 | 2026-12-29 | The website goes on Vercel. The APK is not in git, so the button leads to the GitHub release, and `web/public/airtime-tv.json` names it | Vercel builds from git. An app file in git makes every copy of the project larger for good | Easy |
+| 63 | 2026-12-29 | The release workflow is started by hand on a tag | Without its secrets it would fail on every new tag | Easy |

@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, List, Play, Plus, RefreshCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { library } from "../library/client";
 import type { ItemType } from "../core/models";
 import type { Card, Row as RowData, Shown, SourceInfo } from "../library/library";
@@ -74,23 +74,29 @@ function Hero({ source, item, seed, all }: { source: SourceInfo; item: Shown; se
   );
 }
 
-/** A row that moves sideways. */
-export function Row({ id, title, row, type }: { id: number; title: string; row: RowData; type?: ItemType }) {
+/** Cards side by side. Only they move sideways, never the page. */
+export function Track({ count, children }: { count: number; children: ReactNode }) {
   const track = useRef<HTMLDivElement>(null), [ends, setEnds] = useState({ left: false, right: false });
   const look = () => { const l = track.current; if (l) setEnds({ left: l.scrollLeft > 8, right: l.scrollLeft + l.clientWidth < l.scrollWidth - 8 }); };
-  const count = row.cards.length + (row.categories?.length ?? 0);
   useEffect(() => { look(); const o = new ResizeObserver(look); o.observe(track.current!); return () => o.disconnect(); }, [count]);
   const move = (d: number) => track.current?.scrollBy({ left: d * track.current.clientWidth * 0.8, behavior: "smooth" });
+  return <>
+    <div className="track" data-track ref={track} onScroll={look}>{children}</div>
+    {ends.left && <IconButton tabIndex={-1} className="move left" icon={ChevronLeft} label={t.scrollLeft} onClick={() => move(-1)} />}
+    {ends.right && <IconButton tabIndex={-1} className="move right" icon={ChevronRight} label={t.scrollRight} onClick={() => move(1)} />}
+  </>;
+}
+
+/** A row that moves sideways. */
+export function Row({ id, title, row, type }: { id: number; title: string; row: RowData; type?: ItemType }) {
   const list = row.kind === "favourites" ? "favourites" : "all";
   return (
     <section className="row" aria-label={title}>
       <h2 className="gutter">{title}</h2>
-      <div className="track" data-track ref={track} onScroll={look}>
+      <Track count={row.cards.length + (row.categories?.length ?? 0)}>
         {row.cards.map((c, i) => (c.item.type === "live" ? <ChannelCard key={c.item.id} id={id} item={c.item} group={list} place={list === "favourites" ? i : -1} mark={`${row.kind}/${c.item.id}`} /> : <TitleCard key={c.item.type + c.item.id} id={id} card={c} mark={`${row.kind}/${c.item.type}${c.item.id}`} />))}
         {row.categories?.map((c) => <a key={c.id} className="card" data-k={`c/${c.id}`} href={to("browse", id, type!, `c:${c.id}`)}><span className="pic"><ChannelArt item={{ name: c.name }} /></span></a>)}
-      </div>
-      {ends.left && <IconButton tabIndex={-1} className="move left" icon={ChevronLeft} label={t.scrollLeft} onClick={() => move(-1)} />}
-      {ends.right && <IconButton tabIndex={-1} className="move right" icon={ChevronRight} label={t.scrollRight} onClick={() => move(1)} />}
+      </Track>
     </section>
   );
 }

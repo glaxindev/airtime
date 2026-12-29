@@ -124,9 +124,9 @@ private fun General(app: AppModel, content: FocusRequester) = Lines(content) {
     val choices by app.choices.collectAsStateWithLifecycle()
     val c = choices ?: return@Lines
     fun set(change: suspend () -> Unit) { app.viewModelScope.launch { change() } }
-    Row2(R.string.auto_launch, R.string.auto_launch_text, on = c.autoLaunch) { set { app.settings.setAutoLaunch(!c.autoLaunch) } }
+    Row2(R.string.auto_launch, null, on = c.autoLaunch) { set { app.settings.setAutoLaunch(!c.autoLaunch) } }
     Row2(R.string.preview, R.string.preview_text, on = c.preview) { set { app.settings.setPreview(!c.preview) } }
-    Row2(R.string.less_motion, R.string.less_motion_text, on = c.reducedMotion) { set { app.settings.setReducedMotion(!c.reducedMotion) } }
+    Row2(R.string.less_motion, null, on = c.reducedMotion) { set { app.settings.setReducedMotion(!c.reducedMotion) } }
 }
 
 @Composable
@@ -135,13 +135,13 @@ private fun ThisSource(app: AppModel, source: SourceModel, content: FocusRequest
     val r = row ?: return@Lines
     val loading = ItemType.entries.map(source::shelf).filter { it.loading }
     Row2(
-        R.string.refresh, R.string.refresh_text, Pic.ic_refresh_cw,
+        R.string.refresh, null, Pic.ic_refresh_cw,
         value = if (loading.isNotEmpty()) stringResource(R.string.loaded, loading.sumOf { it.count }) else ItemType.entries.firstNotNullOfOrNull { source.shelf(it).problem }?.let { stringResource(R.string.cannot_load_short) } ?: r.lastRefresh?.let { stringResource(R.string.updated, ago(it)) },
     ) { ItemType.entries.forEach { if (it == ItemType.Live || source.shelf(it).ready == true) source.refresh(it) } }
     Row2(R.string.hold_new, R.string.hold_new_text, Pic.ic_inbox, on = r.holdNew) { source.scope.launch { app.db.sources().holdNew(r.id, !r.holdNew); if (r.holdNew) app.db.user().acceptAll(r.id) } }
-    if (r.kind != SourceKind.Free) Row2(R.string.edit, R.string.edit_row_text, Pic.ic_pencil) { app.open(Screen.AddSource(r)) }
+    if (r.kind != SourceKind.Free) Row2(R.string.edit, null, Pic.ic_pencil) { app.open(Screen.AddSource(r)) }
     val text = { id: Int -> app.context.getString(id) }
-    Row2(R.string.remove, R.string.remove_row_text, Pic.ic_trash_2) {
+    Row2(R.string.remove, null, Pic.ic_trash_2) {
         app.confirm(app.context.getString(R.string.remove_question, r.name), text(R.string.remove_text), text(R.string.remove), text(R.string.keep), Pic.ic_trash_2) { app.openSources(); app.removeSource(r) }
     }
 }

@@ -22,7 +22,7 @@ export const t = {
   live: "Live",
   pick: "Choose a stream",
   pickHelp: "Up and Down change stream. Space pauses. F fills the screen.",
-  version: "Airtime 0.1.0",
+  version: "Airtime 1.0.0",
   diagnostics: "Diagnostics",
   back: "Back to player",
   browserFormats: "What this browser can decode",

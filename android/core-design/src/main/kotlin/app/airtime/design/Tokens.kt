@@ -90,7 +90,7 @@ object Motion {
     const val panel = 420
     const val controls = 5000
     const val bufferingAfter = 500
-    const val previewAfter = 1000
+    const val previewAfter = 600
 }
 
 object Focus {

@@ -38,6 +38,26 @@ test("the preview grows into the player and back on one connection", async ({ pa
   await expect(page.locator("video")).toHaveCount(0);
 });
 
+test("a mouse that rests on a channel plays it at the side, and a click opens it", async ({ page }) => {
+  await open(page);
+  // The answer is held back, so the waiting state can be seen.
+  let hold = true;
+  await page.route(/\/live\/.*\.(m3u8|ts)/, async (r) => { while (hold) await new Promise((go) => setTimeout(go, 50)); await r.continue().catch(() => {}); });
+  await live(page);
+  const line = page.getByRole("list").getByRole("button", { name: /Northlight/ }).first(), side = page.getByRole("complementary");
+  await line.hover();
+  await expect(side).toHaveAccessibleName(/Northlight/);
+  await expect(side.locator(".starting")).toBeVisible();
+  hold = false;
+  await plays(page);
+  await expect(side.locator(".starting")).toHaveCount(0);
+  expect(await video(page)).toEqual({ muted: true, full: false });
+  await line.click();
+  await expect(page).toHaveURL(/#\/watch\/\d+$/);
+  await plays(page);
+  expect(await video(page)).toEqual({ muted: false, full: true });
+});
+
 test("raw streams: never two connections, also on fast channel changes", async ({ page }) => {
   test.setTimeout(60_000);
   await page.route(/\/live\/.*\.m3u8/, (r) => r.abort());
@@ -48,7 +68,7 @@ test("raw streams: never two connections, also on fast channel changes", async (
   await expect(page.getByRole("heading", { name: "Your browser cannot play this format" })).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("Escape");
   const before = (await stats()).total;
-  await page.getByRole("list").getByRole("button", { name: /Lantern/ }).first().click();
+  await page.getByRole("list").getByRole("button", { name: /Lantern/ }).first().hover();
   await plays(page);
   await page.getByRole("button", { name: "Watch", exact: true }).click();
   await plays(page);
