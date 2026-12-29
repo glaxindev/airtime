@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Airtime
 
 A free player for your own live TV, movies and series. It runs on Android TV and in the browser.
@@ -50,3 +51,7 @@ cd android
 ## Licence
 
 [GPL-3.0](LICENSE). Parts made by others are listed in [THIRD_PARTY.md](THIRD_PARTY.md). All names and pictures in the screenshots are invented.
+=======
+# airtime
+The official repository for Airtime IPTV app and website.
+>>>>>>> origin/main
